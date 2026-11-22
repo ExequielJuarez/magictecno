@@ -521,3 +521,12 @@ html.cats-abiertas, html.cats-abiertas body { overflow: hidden; }
 .mt-footer__logo { padding: 0; background: none; border-radius: 0; }
 .mt-footer__logo img { display: block; width: 170px; height: auto;
   filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
+
+/* Chips de filtros: que se deslicen dentro del ancho de la pantalla (sin desbordar) */
+.barra-filtros__chips { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+@media (max-width: 900px) {
+  .barra-filtros__chips { flex-basis: 100%; }
+  .barra-filtros__acciones { flex: 1 1 100%; min-width: 0; }
+  .barra-filtros__acciones .orden { flex: 1; min-width: 0; }
+  .barra-filtros__acciones .orden select { width: 100%; }
+}
