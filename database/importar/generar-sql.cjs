@@ -97,7 +97,7 @@ const sql = `-- ==========================================================
 -- Uso:  npm run db:instalar   (carga schema.sql + este archivo)
 -- ==========================================================
 
-USE tienda_onebarber;
+USE tienda_magictecno;
 SET NAMES utf8mb4;
 SET time_zone = '-03:00';
 
