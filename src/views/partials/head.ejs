@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title><%= titulo %> | Magic Tecno</title>
+  <meta name="description" content="<%= locals.descripcion || 'Magic Tecno: juguetería, computación, audio, bazar y mucho más. Desde 3 unidades, iguales o surtidas, pagás precio por mayor. Santiago del Estero.' %>">
+  <meta name="theme-color" content="#0f2a5c">
+  <meta property="og:title" content="<%= titulo %> | Magic Tecno">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/img/logo-magictecno.webp">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>document.documentElement.classList.add('sin-intro');</script>
+  <%# Si una foto no existe, se muestra la imagen neutra de "sin foto" %>
+  <script>document.addEventListener('error', function (e) { var i = e.target; if (i.tagName === 'IMG' && !i.dataset.sinFoto) { i.dataset.sinFoto = '1'; i.src = '/img/sin-foto.svg'; } }, true);</script>
+
+  <link rel="stylesheet" href="/css/base.css">
+  <%# estilo puede ser un nombre o una lista: "login" o ["cuenta", "mis-datos"] %>
+  <% [].concat(locals.estilo || []).forEach(hoja => { %>
+    <link rel="stylesheet" href="/css/<%= hoja %>.css">
+  <% }) %>
+  <link rel="stylesheet" href="/css/magictecno.css">
+</head>
+<body>

@@ -1,0 +1,82 @@
+<% const cats = locals.categoriasMenu || []; const cantFav = (locals.favoritosIds || []).length; const cantCarrito = locals.cantidadCarrito || 0; %>
+<div class="mt-top">
+  <div class="mt-wrap mt-top__rota" data-rotar>
+    <span class="on"><%- ico("camion") %>Envíos a todo el país · Despacho rápido</span>
+    <span><%- ico("caja") %>Compra mayorista desde 3 unidades surtidas</span>
+    <span><%- ico("chat") %>Atención por WhatsApp · Asesoramiento directo</span>
+    <span><%- ico("escudo") %>Pago protegido: tarjeta, transferencia o efectivo</span>
+  </div>
+</div>
+
+<header class="mt-header" id="header">
+  <div class="mt-hrow mt-wrap">
+    <button type="button" class="mt-catbtn" data-abrir-cats aria-controls="mtSide" aria-expanded="false">
+      <%- ico("menu") %>
+      <span>Categorías</span>
+    </button>
+
+    <a href="/" class="mt-logo" aria-label="Magic Tecno — Inicio"><%- include('logo') %></a>
+
+    <form class="mt-search" action="/buscar" method="GET" role="search" id="busqueda">
+      <input type="search" name="q" id="busquedaInput" value="<%= locals.busqueda || '' %>" placeholder="¿Qué estás buscando?" aria-label="Buscar productos" autocomplete="off" maxlength="60">
+      <button type="submit" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4" stroke-linecap="round"/></svg>
+        <span>Buscar</span>
+      </button>
+      <div class="mt-sug sugerencias" id="sugerencias" aria-live="polite"></div>
+      <div id="busquedaAtajos" hidden></div>
+    </form>
+
+    <div class="mt-acciones">
+      <% if (locals.usuarioLocal) { %>
+        <div class="cuenta" id="cuenta">
+          <button class="mt-icono" id="cuentaBtn" aria-label="Mi cuenta" aria-expanded="false" aria-controls="cuentaMenu">
+            <span class="cuenta__inicial"><%= usuarioLocal.nombre.charAt(0) %></span>
+            <small>Mi cuenta</small>
+          </button>
+          <div class="cuenta__menu" id="cuentaMenu" hidden>
+            <p class="cuenta__hola">Hola, <strong><%= usuarioLocal.nombre %></strong></p>
+            <p class="cuenta__email"><%= usuarioLocal.email %></p>
+            <% if (esAdmin(usuarioLocal)) { %>
+              <a href="/admin" class="cuenta__link cuenta__link--admin">Panel de administración →</a>
+            <% } %>
+            <a href="/mi-cuenta/pedidos" class="cuenta__link">Mis pedidos</a>
+            <a href="/mi-cuenta/datos" class="cuenta__link">Mis datos</a>
+            <a href="/favoritos" class="cuenta__link">Favoritos</a>
+            <form action="/logout" method="POST">
+              <button type="submit" class="cuenta__salir">Cerrar sesión</button>
+            </form>
+          </div>
+        </div>
+      <% } else { %>
+        <% const volverA = ['/login', '/'].includes(locals.currentPath) ? '' : '?volver=' + encodeURIComponent(currentPath); %>
+        <a href="/login<%= volverA %>" class="mt-icono mt-solo-pc" aria-label="Iniciar sesión">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>
+          <small>Ingresar</small>
+        </a>
+      <% } %>
+      <a href="/favoritos" class="mt-icono mt-solo-pc" aria-label="Favoritos">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>
+        <b class="contador" id="contadorFavoritos" <%= cantFav ? '' : 'hidden' %>><%= cantFav %></b>
+        <small>Favoritos</small>
+      </a>
+      <a href="/carrito" class="mt-icono mt-carrito" aria-label="Carrito">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h2l2.4 11.2a1 1 0 001 .8h9.2a1 1 0 001-.8L20 8H6.2"/><circle cx="9" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+        <b class="contador" id="contadorCarrito" <%= cantCarrito ? '' : 'hidden' %>><%= cantCarrito %></b>
+        <small>Carrito</small>
+      </a>
+    </div>
+  </div>
+  <nav class="mt-cats" aria-label="Atajos">
+    <div class="mt-wrap">
+      <button type="button" class="mt-cats__todas" data-abrir-cats aria-controls="mtSide" aria-expanded="false"><%- ico("menu") %>Todas las categorías</button>
+      <a href="/#ofertas" class="mt-cats__oferta"><%- ico("fuego") %>Ofertas únicas</a>
+      <a href="/productos" class="<%= locals.navActivo === 'productos' ? 'on' : '' %>">Todos los productos</a>
+      <% cats.filter(c => c.cantidad).slice(0, 6).forEach(c => { %>
+        <a href="<%= c.url %>" class="<%= locals.navActivo === c.slug ? 'on' : '' %>"><%= c.nombre %></a>
+      <% }) %>
+    </div>
+  </nav>
+</header>
+
+<main id="contenido">

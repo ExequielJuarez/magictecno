@@ -1,0 +1,33 @@
+<%# Panel de categorías: se abre con el botón "Categorías" (header en el celular, barra de atajos en la PC).
+    Muestra las primeras y el resto se despliega con "Ver todas". Está en todas las páginas (lo incluye el pie). %>
+<%
+  const cats = locals.categoriasMenu || [];
+  const VISIBLES = 8;
+  const activo = locals.navActivo || '';
+  // Si la categoría abierta está entre las ocultas, el listado arranca desplegado
+  const abierta = cats.findIndex(c => c.slug === activo) >= VISIBLES;
+%>
+<aside class="mt-side" id="mtSide" aria-label="Categorías">
+  <div class="mt-side__cab">
+    <span>Categorías</span>
+    <button type="button" data-cerrar-cats aria-label="Cerrar categorías">✕</button>
+  </div>
+  <a href="/productos" class="mt-si <%= activo === 'productos' ? 'on' : '' %>"><i><%- ico("bolsa") %></i>Todos los productos</a>
+  <div class="mt-side__lista <%= abierta ? 'abierta' : '' %>" id="mtSideLista">
+    <% cats.forEach((c, i) => { %>
+      <a href="<%= c.url %>" class="mt-si <%= i >= VISIBLES ? 'mt-si--extra' : '' %> <%= activo === c.slug ? 'on' : '' %>"><i><%- c.icono %></i><%= c.nombre %><em><%= c.cantidad || '' %></em></a>
+    <% }) %>
+  </div>
+  <% if (cats.length > VISIBLES) { %>
+    <button type="button" class="mt-side__mas" data-ver-cats aria-controls="mtSideLista" aria-expanded="<%= abierta %>">
+      <span data-txt-mas <%= abierta ? 'hidden' : '' %>>Ver todas las categorías (<%= cats.length %>)</span>
+      <span data-txt-menos <%= abierta ? '' : 'hidden' %>>Ver menos</span>
+    </button>
+  <% } %>
+  <div class="mt-side__pie">
+    <a href="<%= tienda.whatsapp %>" target="_blank" rel="noopener"><%- ico("chat") %>Consultas por WhatsApp</a>
+    <a href="<%= tienda.instagram %>" target="_blank" rel="noopener"><%- ico("instagram") %><%= tienda.usuario %></a>
+    <span><%- ico("pin") %><%= tienda.direccion %></span>
+  </div>
+</aside>
+<div class="mt-ov" id="mtOv" data-cerrar-cats></div>

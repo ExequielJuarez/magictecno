@@ -1,0 +1,49 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+<%
+  const cats = (locals.categoriasMenu || []);
+  const conProductos = cats.filter(c => c.cantidad);
+  const TILES_VISIBLES = 8;
+  const colores = ['m1', 'm2', 'm3', 'm4'];
+%>
+
+<div class="mt-wrap mt-page">
+  <%# ─────── Portada ─────── %>
+  <section class="mt-banner" id="mayor">
+    <h1 class="sr-only">Magic Tecno: precio mayorista desde 3 unidades en todos los productos</h1>
+    <a href="#catalogo" aria-label="Ver productos"><img src="/img/inicio/banner-mayorista.webp" alt="Magic Tecno: precio mayorista desde 3 unidades en todos los productos" width="1774" height="887" fetchpriority="high"></a>
+  </section>
+
+  <%# ─────── Ofertas: los de mayor diferencia por mayor ─────── %>
+  <section class="mt-sec" id="ofertas">
+    <div class="mt-head"><h2 class="titulo-mt">Ofertas únicas</h2><span class="mt-head__nota">Precio por mayor desde 3 unidades</span></div>
+    <div class="mt-hs">
+      <% ofertas.forEach(p => { const off = Math.round((1 - p.precioMayor / p.precio) * 100); %>
+        <article class="mt-of">
+          <span class="mt-of__off">-<%= off %>%</span>
+          <a href="/producto/<%= p.id %>" class="mt-of__img" tabindex="-1" aria-hidden="true"><% if (p.imagen) { %><img src="<%= p.imagen %>" alt="" loading="lazy"><% } %></a>
+          <h4><a href="/producto/<%= p.id %>"><%= p.nombre %></a></h4>
+          <div><s><%= precioCorto(p.precio) %></s><b><%= precioCorto(p.precioMayor) %></b><small>por mayor, desde 3 un.</small></div>
+          <button type="button" data-agregar="<%= p.id %>">Agregar</button>
+        </article>
+      <% }) %>
+    </div>
+  </section>
+
+  <%# ─────── Productos destacados ─────── %>
+  <section class="mt-sec" id="catalogo">
+    <div class="mt-head"><h2 class="titulo-mt">Lo último que llegó</h2><span class="mt-head__nota mt-head__nota--gris"><%= total %> productos en la tienda</span></div>
+    <div class="mt-chips">
+      <a class="mt-chip on" href="#catalogo">Novedades</a>
+      <% conProductos.slice(0, 8).forEach(c => { %><a class="mt-chip" href="<%= c.url %>"><%= c.nombre %></a><% }) %>
+    </div>
+    <div class="mt-grid">
+      <% nuevos.forEach((p, i) => { %><%- include('partials/tarjeta', { p, indice: i }) %><% }) %>
+    </div>
+    <div class="mt-center"><a class="mt-btn" href="/productos">Ver los <%= total %> productos <%- ico("flecha") %></a></div>
+  </section>
+</div>
+
+<%- include('partials/footer') %>
+</body>
+</html>

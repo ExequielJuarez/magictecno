@@ -1,0 +1,8 @@
+node_modules/
+pnpm-lock.yaml
+.env
+.claude/settings.local.json
+
+# Imágenes subidas desde el panel admin (las fotos del catálogo sí van al repo)
+public/img/productos/producto-*
+public/img/inicio/subidas/*

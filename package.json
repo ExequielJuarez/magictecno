@@ -1,0 +1,36 @@
+{
+  "name": "magictecno",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/app.js",
+    "dev": "nodemon src/app.js",
+    "celular": "node src/helpers/mostrar-red.js",
+    "db:instalar": "node database/instalar.js",
+    "catalogo:descargar": "node database/importar/descargar-magickids.mjs database/importar public/img/productos && node database/importar/generar-sql.cjs database/importar/catalogo.json database/datos-prueba.sql database/datos-prueba.sql"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Tienda online de Magic Tecno (juguetería y computación, precio por mayor desde 3 unidades)",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^17.4.2",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-session": "^1.19.0",
+    "express-validator": "^7.3.2",
+    "method-override": "^3.0.0",
+    "multer": "^2.1.1",
+    "mysql2": "^3.22.2",
+    "node-cron": "^4.5.0",
+    "nodemailer": "^10.0.14",
+    "sequelize": "^6.37.8"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
