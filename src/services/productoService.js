@@ -50,6 +50,7 @@ function plano(p) {
   return {
     id: x.id,
     nombre: x.nombre,
+    codigoBarras: x.codigoBarras || "",
     categoriaId: x.categoriaId,
     categoria: x.categoria?.nombre || "",
     categoriaSlug: x.categoria?.slug || "",
@@ -92,6 +93,7 @@ async function listar({ q = "", categoria = "", categoriaId = null, stock = "", 
       { "$categoria.nombre$": { [Op.like]: `%${texto}%` } },
       { "$subcategoria.nombre$": { [Op.like]: `%${texto}%` } },
       ...(/^\d+$/.test(texto) ? [{ id: Number(texto) }] : []),
+      { codigoBarras: texto },
     ];
   }
   if (categoriaId) where.categoriaId = categoriaId;
@@ -234,6 +236,7 @@ async function datosParaGuardar(datos) {
   return {
     colorIds,
     nombre: String(datos.nombre).trim(),
+    codigoBarras: String(datos.codigoBarras || "").trim() || null,
     categoriaId: categoria.id,
     subcategoriaId: subcategoria ? subcategoria.id : null,
     colorId: colorIds[0],

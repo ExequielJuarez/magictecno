@@ -1,0 +1,53 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-inicio') %>
+<% const plata = (n) => precioCaja(n || 0); %>
+<div class="adm-cab">
+  <div><p class="etiqueta-seccion">Local</p><h1 class="adm-titulo titulo">Cajas</h1></div>
+  <a href="/caja" class="btn btn--volt btn--chico">Ir a cobrar</a>
+</div>
+
+<form method="GET" class="ac-filtros panel">
+  <label class="campo"><span class="campo__label">Empleado</span>
+    <select name="empleado"><option value="">Todos</option><% empleados.forEach(e => { %><option value="<%= e.id %>" <%= filtros.empleado === e.id ? 'selected' : '' %>><%= e.nombre %></option><% }) %>
+      <option value="<%= usuario.id %>" <%= filtros.empleado === usuario.id ? 'selected' : '' %>>Yo (<%= usuario.nombre %>)</option></select></label>
+  <label class="campo"><span class="campo__label">Estado</span>
+    <select name="estado"><option value="">Todas</option><option value="abierta" <%= filtros.estado === 'abierta' ? 'selected' : '' %>>Abiertas</option><option value="cerrada" <%= filtros.estado === 'cerrada' ? 'selected' : '' %>>Cerradas</option></select></label>
+  <label class="campo"><span class="campo__label">Desde</span><input type="date" name="desde" value="<%= filtros.desde %>"></label>
+  <label class="campo"><span class="campo__label">Hasta</span><input type="date" name="hasta" value="<%= filtros.hasta %>"></label>
+  <div class="ac-filtros__acc"><button class="btn btn--volt btn--chico">Filtrar</button><a class="enlace" href="/admin/cajas">Limpiar</a></div>
+</form>
+
+<div class="ac-kpis">
+  <div class="kpi"><span class="kpi__t">Vendido</span><b class="kpi__n"><%= plata(totales.vendido) %></b><small><%= totales.ventas %> ventas en <%= cajas.length %> cajas</small></div>
+  <div class="kpi"><span class="kpi__t">Cajas abiertas</span><b class="kpi__n"><%= totales.abiertas %></b><small>ahora mismo</small></div>
+  <div class="kpi"><span class="kpi__t">Diferencias de arqueo</span><b class="kpi__n <%= totales.diferencia < 0 ? 'ac-neg' : '' %>"><%= totales.diferencia < 0 ? '−' : '' %><%= plata(Math.abs(totales.diferencia)) %></b><small>sumando faltantes y sobrantes</small></div>
+</div>
+
+<% if (!cajas.length) { %>
+  <div class="panel"><p class="apagado" style="text-align:center;padding:30px">No hay cajas con esos filtros. Cuando un empleado abra su caja en <a class="enlace" href="/caja">/caja</a> aparece acá.</p></div>
+<% } else { %>
+<div class="panel ac-tabla-env">
+  <table class="ac-tabla">
+    <thead><tr><th>Caja</th><th>Empleado</th><th>Apertura</th><th>Cierre</th><th>Ventas</th><th>Vendido</th><th>Efectivo esperado</th><th>Contado</th><th>Diferencia</th><th></th></tr></thead>
+    <tbody>
+      <% cajas.forEach(c => { %>
+        <tr>
+          <td><b>#<%= c.id %></b> <span class="ac-estado ac-estado--<%= c.estado %>"><%= c.estado === 'abierta' ? 'Abierta' : 'Cerrada' %></span></td>
+          <td><%= c.empleado %></td>
+          <td><%= formatoFecha(c.abiertaEn, true) %></td>
+          <td><%= c.cerradaEn ? formatoFecha(c.cerradaEn, true) : '—' %></td>
+          <td><%= c.ventas %></td>
+          <td><b><%= plata(c.totalVendido) %></b></td>
+          <td><%= c.efectivoEsperado === null ? '—' : plata(c.efectivoEsperado) %></td>
+          <td><%= c.efectivoContado === null ? '—' : plata(c.efectivoContado) %></td>
+          <td class="<%= c.diferencia < 0 ? 'ac-neg' : c.diferencia > 0 ? 'ac-pos' : '' %>"><%= c.diferencia === null ? '—' : c.diferencia === 0 ? 'OK' : (c.diferencia > 0 ? '+' : '−') + plata(Math.abs(c.diferencia)) %></td>
+          <td><a class="enlace" href="/admin/cajas/<%= c.id %>">Ver detalle</a></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+<%- include('../partials/admin-fin') %>
+</body>
+</html>

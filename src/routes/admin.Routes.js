@@ -12,6 +12,7 @@ const inicio = require("../controllers/inicioAdminController");
 const categorias = require("../controllers/categoriasAdminController");
 const arrepentimientos = require("../controllers/arrepentimientosAdminController");
 const arrepentimientoService = require("../services/arrepentimientoService");
+const cajasAdmin = require("../controllers/cajasAdminController");
 const multer = require("multer");
 
 // La vista previa recibe solo textos (las fotos nuevas se muestran desde el navegador)
@@ -60,6 +61,14 @@ router.patch("/arrepentimientos/:id", arrepentimientos.cambiarEstado);
 router.get("/pedidos", admin.pedidos);
 router.patch("/pedidos/:numero/estado", admin.cambiarEstado);
 router.get("/pedidos/:numero/comprobante", admin.comprobante);
+
+// ── Caja del local: cajas de cada empleado y alta de cajeros ──
+router.get("/cajas", cajasAdmin.cajas);
+router.get("/cajas/:id", cajasAdmin.caja);
+router.get("/empleados", cajasAdmin.empleados);
+router.post("/empleados", cajasAdmin.crearEmpleado);
+router.post("/empleados/:id/clave", cajasAdmin.claveEmpleado);
+router.post("/empleados/:id/quitar", cajasAdmin.quitarEmpleado);
 
 // ── Página de inicio (solo superadmin: textos, fotos y secciones visibles) ──
 router.get("/inicio", soloSuperAdmin, inicio.ver);

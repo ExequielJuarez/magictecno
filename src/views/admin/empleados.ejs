@@ -1,0 +1,47 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-inicio') %>
+<div class="adm-cab"><div><p class="etiqueta-seccion">Local</p><h1 class="adm-titulo titulo">Empleados</h1></div></div>
+<p class="apagado" style="max-width:66ch">Los cajeros entran con su email y contraseña y van directo a la <strong>caja</strong>: abren su turno, cobran con el lector y cierran con el arqueo. No ven costos, ganancias ni el panel.</p>
+
+<div class="ac-dos ac-dos--empleados">
+  <section class="panel">
+    <header class="panel__cab"><h2>Cajeros</h2><span class="apagado"><%= empleados.length %></span></header>
+    <% if (!empleados.length) { %><p class="apagado">Todavía no hay cajeros. Creá el primero con el formulario.</p><% } %>
+    <ul class="ac-empleados">
+      <% empleados.forEach(e => { %>
+        <li>
+          <div class="ac-empleado__dato">
+            <span class="ac-inicial"><%= e.nombre.charAt(0) %></span>
+            <div><b><%= e.nombre %></b><small class="apagado"><%= e.email %></small>
+              <small><% if (e.cajaAbierta) { %><a class="ac-estado ac-estado--abierta" href="/admin/cajas/<%= e.cajaAbierta %>">Caja abierta #<%= e.cajaAbierta %></a><% } else { %><span class="apagado"><%= e.ultimaCaja ? 'Última caja: ' + formatoFecha(e.ultimaCaja, true) : 'Nunca abrió caja' %></span><% } %></small></div>
+          </div>
+          <div class="ac-empleado__acc">
+            <a class="enlace" href="/admin/cajas?empleado=<%= e.id %>">Sus cajas</a>
+            <details class="ac-clave">
+              <summary class="enlace">Cambiar contraseña</summary>
+              <form action="/admin/empleados/<%= e.id %>/clave" method="POST">
+                <input type="text" name="password" minlength="8" required placeholder="Nueva (mín. 8)" autocomplete="new-password">
+                <button class="btn btn--volt btn--chico">Guardar</button>
+              </form>
+            </details>
+            <form action="/admin/empleados/<%= e.id %>/quitar" method="POST" data-msg="¿Quitarle el acceso a la caja a <%= e.nombre %>? Sus cajas y ventas se conservan." onsubmit="return confirm(this.dataset.msg)">
+              <button class="enlace ac-neg">Quitar acceso</button>
+            </form>
+          </div>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+
+  <form class="panel ac-nuevo" action="/admin/empleados" method="POST">
+    <header class="panel__cab"><h2>Nuevo cajero</h2></header>
+    <label class="campo"><span class="campo__label">Nombre</span><input name="nombre" maxlength="40" required value="<%= datos.nombre || '' %>"></label>
+    <label class="campo"><span class="campo__label">Apellido</span><input name="apellido" maxlength="40" value="<%= datos.apellido || '' %>"></label>
+    <label class="campo"><span class="campo__label">Email (usuario para entrar)</span><input name="email" type="email" maxlength="120" required value="<%= datos.email || '' %>" autocomplete="off"></label>
+    <label class="campo"><span class="campo__label">Contraseña</span><input name="password" type="text" minlength="8" required autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+    <button class="btn btn--volt">Crear cajero</button>
+  </form>
+</div>
+<%- include('../partials/admin-fin') %>
+</body>
+</html>

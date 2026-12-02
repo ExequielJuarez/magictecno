@@ -1,0 +1,51 @@
+/* Panel → Cajas y Empleados */
+.ac-neg { color: #d12a2a !important; }
+.ac-pos { color: #1f8a4c !important; }
+.ac-filtros { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-bottom: 16px; }
+.ac-filtros__acc { display: flex; align-items: center; gap: 12px; }
+.ac-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.ac-kpis .kpi { display: grid; gap: 4px; }
+.ac-kpis .kpi__t { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--apagado); }
+.ac-kpis .kpi--volt .kpi__t { color: rgba(255, 255, 255, 0.8); }
+.ac-kpis .kpi__n { font-size: 26px; font-weight: 800; }
+.ac-tabla-env { overflow-x: auto; padding: 0; }
+.ac-tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ac-tabla th, .ac-tabla td { padding: 12px 14px; text-align: left; white-space: nowrap; }
+.ac-tabla th { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--apagado); background: var(--tinta-2); }
+.ac-tabla tbody tr + tr td { border-top: 1px solid var(--linea); }
+.ac-tabla--chica { font-size: 13px; margin-top: 10px; }
+.ac-tabla--chica td:first-child { white-space: normal; }
+.ac-estado { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; vertical-align: middle; }
+.ac-estado--abierta { background: #e3f6ec; color: #1f8a4c; }
+.ac-estado--cerrada { background: var(--tinta-3); color: var(--apagado); }
+.ac-estado--anulada { background: #fde8e8; color: #d12a2a; }
+.ac-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.ac-dos--empleados { grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); align-items: start; }
+.ac-lista { list-style: none; margin: 0; padding: 0; display: grid; }
+.ac-lista li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 14px; }
+.ac-lista li + li { border-top: 1px solid var(--linea); }
+.ac-ventas { display: grid; gap: 8px; }
+.ac-venta { border: 1px solid var(--linea); border-radius: 14px; padding: 10px 14px; }
+.ac-venta summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; cursor: pointer; font-size: 14px; }
+.ac-venta__total { margin-left: auto; }
+.ac-venta--anulada { opacity: 0.6; }
+.ac-venta__pie { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 10px; font-size: 13px; }
+.ac-venta__pie form { margin: 0; }
+.ac-empleados { list-style: none; margin: 0; padding: 0; display: grid; }
+.ac-empleados li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 0; }
+.ac-empleados li + li { border-top: 1px solid var(--linea); }
+.ac-empleado__dato { display: flex; align-items: center; gap: 12px; }
+.ac-empleado__dato div { display: grid; gap: 2px; }
+.ac-inicial { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--blue, #1e9be8); color: #fff; font-weight: 800; text-transform: uppercase; }
+.ac-empleado__acc { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 13px; }
+.ac-empleado__acc form { margin: 0; }
+.ac-clave summary { cursor: pointer; list-style: none; }
+.ac-clave summary::-webkit-details-marker { display: none; }
+.ac-clave form { display: flex; gap: 6px; margin-top: 8px; }
+.ac-clave input { padding: 7px 10px; border: 1px solid var(--linea-fuerte); border-radius: 10px; font-size: 13px; }
+.ac-nuevo { display: grid; gap: 12px; }
+button.enlace { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; cursor: pointer; }
+@media (max-width: 900px) {
+  .ac-filtros { grid-template-columns: 1fr 1fr; }
+  .ac-dos, .ac-dos--empleados { grid-template-columns: 1fr; }
+}

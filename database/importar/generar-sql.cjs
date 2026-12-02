@@ -93,6 +93,7 @@ const sql = `-- ==========================================================
 --   Cliente  demo@tienda.com   /  Demo1234
 --   Admin    admin@tienda.com  /  Admin1234
 --   Super    super@tienda.com  /  Super1234
+--   Cajeros  cajero1@tienda.com y cajero2@tienda.com  /  Cajero1234  (solo entran a la caja)
 --
 -- Uso:  npm run db:instalar   (carga schema.sql + este archivo)
 -- ==========================================================
@@ -102,6 +103,10 @@ SET NAMES utf8mb4;
 SET time_zone = '-03:00';
 
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE venta_items;
+TRUNCATE TABLE ventas;
+TRUNCATE TABLE caja_movimientos;
+TRUNCATE TABLE cajas;
 TRUNCATE TABLE notificaciones;
 TRUNCATE TABLE arrepentimientos;
 TRUNCATE TABLE pedido_items;

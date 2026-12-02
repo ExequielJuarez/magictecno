@@ -17,7 +17,7 @@
 .boton-google svg { width: 20px; height: 20px; }
 .demo { padding: 14px 16px; border: 2px dashed var(--linea-fuerte); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .demo__titulo { font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--apagado); }
-.demo__botones { display: flex; gap: 8px; }
+.demo__botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .tilde--error span { color: var(--rojo); }
 .texto-papel { color: var(--papel); }
 .codigo__input { font-family: var(--ff-titulo); font-size: 42px; letter-spacing: 0.4em; text-align: center; min-height: 72px; }

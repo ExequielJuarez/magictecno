@@ -1,0 +1,150 @@
+<%- include('../partials/head') %>
+<div class="cj" data-mayorista-desde="<%= mayoristaDesde %>">
+  <%- include('../partials/caja-barra') %>
+
+  <main class="cj-pos">
+    <%# ───── Venta en curso ───── %>
+    <section class="cj-venta" aria-label="Venta en curso">
+      <form class="cj-scan" id="cjEscaner" autocomplete="off">
+        <span class="cj-scan__ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span>
+        <label for="cjCodigo" class="sr-only">Código de barras o nombre del producto</label>
+        <input id="cjCodigo" name="codigo" type="text" autofocus spellcheck="false" placeholder="Escaneá el producto o escribí su nombre / número" aria-describedby="cjAyuda" aria-controls="cjSugerencias">
+        <button type="submit" class="cj-btn">Agregar</button>
+      </form>
+      <p class="cj-ayuda" id="cjAyuda">Lector o teclado + <kbd>Enter</kbd>. Para varias unidades: <kbd>3*</kbd> antes del código. <kbd>F2</kbd> cobra · <kbd>Esc</kbd> limpia.</p>
+      <div class="cj-sug" id="cjSugerencias" hidden></div>
+
+      <div class="cj-lista">
+        <div class="cj-lista__cab"><span>Producto</span><span>Precio</span><span>Cant.</span><span>Subtotal</span><span></span></div>
+        <ul id="cjItems" aria-live="polite"></ul>
+        <div class="cj-vacio" id="cjVacio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
+          <p>Escaneá el primer producto para empezar la venta</p>
+        </div>
+      </div>
+    </section>
+
+    <%# ───── Cobro ───── %>
+    <aside class="cj-cobro" aria-label="Cobro">
+      <div class="cj-total">
+        <span>Total a cobrar</span>
+        <b id="cjTotal">$0</b>
+        <small id="cjDetalle">0 unidades</small>
+        <p class="cj-mayor" id="cjMayor" hidden>Precio por mayor aplicado · ahorro <strong id="cjAhorro">$0</strong></p>
+        <p class="cj-falta" id="cjFalta" hidden></p>
+      </div>
+
+      <fieldset class="cj-medios">
+        <legend>Medio de pago</legend>
+        <% Object.entries(medios).forEach(([clave, nombre], i) => { %>
+          <label class="cj-medio"><input type="radio" name="medioPago" value="<%= clave %>" <%= i === 0 ? 'checked' : '' %>><span><%= nombre %></span></label>
+        <% }) %>
+      </fieldset>
+
+      <div class="cj-efectivo" id="cjEfectivo">
+        <label class="cj-campo">
+          <span>Paga con</span>
+          <span class="cj-plata"><b>$</b><input type="number" id="cjPagaCon" min="0" step="any" inputmode="decimal" placeholder="Justo"></span>
+        </label>
+        <div class="cj-billetes" id="cjBilletes">
+          <button type="button" data-paga="justo">Justo</button>
+          <% [1000, 2000, 5000, 10000, 20000].forEach(b => { %><button type="button" data-paga="<%= b %>">$<%= b.toLocaleString('es-AR') %></button><% }) %>
+        </div>
+        <p class="cj-vuelto">Vuelto <b id="cjVuelto">$0</b></p>
+      </div>
+
+      <button type="button" class="cj-btn cj-btn--cobrar" id="cjCobrar" disabled>Cobrar <kbd>F2</kbd></button>
+      <button type="button" class="cj-btn cj-btn--linea" id="cjVaciar" disabled>Cancelar venta</button>
+    </aside>
+  </main>
+
+  <%# ───── Mi caja ───── %>
+  <section class="cj-micaja" aria-labelledby="cjMiCaja">
+    <header class="cj-micaja__cab">
+      <div>
+        <h2 id="cjMiCaja">Mi caja <small>#<%= caja.id %></small></h2>
+        <p class="cj-apagado">Abierta el <%= formatoFecha(caja.abiertaEn, true) %></p>
+      </div>
+      <div class="cj-micaja__acciones">
+        <button type="button" class="cj-btn cj-btn--linea" data-mov="ingreso">+ Ingreso</button>
+        <button type="button" class="cj-btn cj-btn--linea" data-mov="retiro">− Retiro</button>
+        <a href="/caja/cerrar" class="cj-btn cj-btn--oscuro">Cerrar caja</a>
+      </div>
+    </header>
+
+    <div class="cj-kpis">
+      <div class="cj-kpi cj-kpi--destacado"><span>Efectivo en caja</span><b><%= precioCaja(resumen.efectivoEnCaja) %></b><small>Inicial <%= precioCaja(resumen.montoInicial) %> + ventas <%= precioCaja(resumen.efectivoVentas) %><%= resumen.ingresos ? ' + ingresos ' + precioCaja(resumen.ingresos) : '' %><%= resumen.retiros ? ' − retiros ' + precioCaja(resumen.retiros) : '' %></small></div>
+      <div class="cj-kpi"><span>Total vendido</span><b><%= precioCaja(resumen.totalVendido) %></b><small><%= resumen.ventas %> <%= resumen.ventas === 1 ? 'venta' : 'ventas' %> · <%= resumen.unidades %> unidades<%= resumen.anuladas ? ' · ' + resumen.anuladas + ' anulada' + (resumen.anuladas > 1 ? 's' : '') : '' %></small></div>
+      <% resumen.medios.filter(m => m.clave !== 'efectivo').forEach(m => { %>
+        <div class="cj-kpi cj-kpi--chico"><span><%= m.nombre %></span><b><%= precioCaja(m.total) %></b><small><%= m.ventas %> <%= m.ventas === 1 ? 'venta' : 'ventas' %></small></div>
+      <% }) %>
+    </div>
+
+    <div class="cj-columnas">
+      <div>
+        <h3>Últimas ventas</h3>
+        <% if (!ventas.length) { %><p class="cj-apagado">Todavía no cobraste nada en este turno.</p><% } %>
+        <ul class="cj-ventas">
+          <% ventas.forEach(v => { %>
+            <li class="<%= v.estado === 'anulada' ? 'anulada' : '' %>">
+              <div class="cj-ventas__dato">
+                <b>#<%= v.id %> · <%= precioCaja(v.total) %></b>
+                <small><%= new Date(v.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) %> · <%= v.medio %> · <%= v.unidades %> un.<%= v.mayorista ? ' · x mayor' : '' %><%= v.estado === 'anulada' ? ' · ANULADA' : '' %></small>
+                <small class="cj-ventas__items"><%= v.items.map(i => i.cantidad + '× ' + i.nombre).join(' · ') %></small>
+              </div>
+              <div class="cj-ventas__acc">
+                <a href="/caja/ventas/<%= v.id %>/ticket?imprimir=1" target="_blank" rel="noopener" class="cj-link">Ticket</a>
+                <% if (v.estado === 'completada') { %>
+                  <form action="/caja/ventas/<%= v.id %>/anular" method="POST" data-confirmar="¿Anular la venta #<%= v.id %> de <%= precioCaja(v.total) %>? Se devuelve el stock y sale del total de la caja.">
+                    <button type="submit" class="cj-link cj-link--peligro">Anular</button>
+                  </form>
+                <% } %>
+              </div>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+      <div>
+        <h3>Ingresos y retiros</h3>
+        <% if (!resumen.movimientos.length) { %><p class="cj-apagado">Sin movimientos. Usá “Retiro” si sacás efectivo (pago a un proveedor, etc.).</p><% } %>
+        <ul class="cj-movs">
+          <% resumen.movimientos.forEach(m => { %>
+            <li><span class="cj-mov cj-mov--<%= m.tipo %>"><%= m.tipo === 'ingreso' ? '+' : '−' %><%= precioCaja(m.monto) %></span><span><%= m.motivo %></span><small><%= new Date(m.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) %></small></li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
+
+<%# Ingreso / retiro de efectivo %>
+<dialog class="cj-dialogo" id="cjDialogoMov">
+  <form action="/caja/movimiento" method="POST" class="cj-dialogo__caja">
+    <h2 id="cjMovTitulo">Retiro de efectivo</h2>
+    <input type="hidden" name="tipo" id="cjMovTipo" value="retiro">
+    <label class="cj-campo"><span>Monto</span><span class="cj-plata"><b>$</b><input type="number" name="monto" min="1" step="any" inputmode="decimal" required></span></label>
+    <label class="cj-campo"><span>Motivo</span><input type="text" name="motivo" maxlength="120" required placeholder="Ej: pago a proveedor, cambio"></label>
+    <div class="cj-dialogo__pie">
+      <button type="button" class="cj-btn cj-btn--linea" data-cerrar-dialogo>Cancelar</button>
+      <button type="submit" class="cj-btn">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<%# Venta cobrada %>
+<dialog class="cj-dialogo" id="cjDialogoOk">
+  <div class="cj-dialogo__caja cj-ok">
+    <span class="cj-ok__ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <h2>Venta <span id="cjOkNumero"></span> cobrada</h2>
+    <p class="cj-ok__total" id="cjOkTotal"></p>
+    <p class="cj-ok__vuelto" id="cjOkVuelto" hidden>Vuelto <b></b></p>
+    <div class="cj-dialogo__pie">
+      <a href="#" class="cj-btn cj-btn--linea" id="cjOkTicket" target="_blank" rel="noopener">Imprimir ticket</a>
+      <button type="button" class="cj-btn" id="cjOkSeguir">Nueva venta <kbd>Enter</kbd></button>
+    </div>
+  </div>
+</dialog>
+
+<script src="/js/caja.js"></script>
+</body>
+</html>

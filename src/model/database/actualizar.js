@@ -140,12 +140,28 @@ module.exports = async function actualizarBase() {
     console.log("   + tabla arrepentimientos");
   }
 
-  // Rol superadmin (bases anteriores solo tenían cliente y admin)
+  // Roles superadmin y cajero (bases anteriores solo tenían cliente y admin)
   const { rol } = await qi.describeTable("usuarios");
-  if (rol && !/superadmin/i.test(rol.type)) {
+  if (rol && !/cajero/i.test(rol.type)) {
     await qi.sequelize.query(
-      "ALTER TABLE usuarios MODIFY rol ENUM('cliente', 'admin', 'superadmin') NOT NULL DEFAULT 'cliente'"
+      "ALTER TABLE usuarios MODIFY rol ENUM('cliente', 'admin', 'superadmin', 'cajero') NOT NULL DEFAULT 'cliente'"
     );
-    console.log("   + rol superadmin en usuarios");
+    console.log("   + roles superadmin y cajero en usuarios");
+  }
+
+  // Código de barras de cada producto (lo lee el lector en la caja)
+  if (!columnasProducto.codigo_barras) {
+    await qi.sequelize.query(
+      "ALTER TABLE productos ADD COLUMN codigo_barras VARCHAR(40) NULL AFTER nombre, ADD UNIQUE KEY uq_productos_codigo_barras (codigo_barras)"
+    );
+    console.log("   + columna productos.codigo_barras");
+  }
+
+  // Caja: turnos de cada empleado, movimientos de efectivo y ventas en el local
+  const tablasCaja = require("./tablasCaja");
+  for (const [nombre, sql] of Object.entries(tablasCaja)) {
+    if (tablas.includes(nombre)) continue;
+    await qi.sequelize.query(sql);
+    console.log(`   + tabla ${nombre}`);
   }
 };

@@ -92,3 +92,8 @@
     if (faltan.length) { e.preventDefault(); $(faltan[0]).focus(); toast("Completá los campos obligatorios", "error"); }
   });
 })();
+
+// El lector de códigos manda "Enter" al final: en el campo del código no envía el formulario
+document.getElementById("f-codigo")?.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") e.preventDefault();
+});

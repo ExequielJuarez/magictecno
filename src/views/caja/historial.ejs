@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<div class="cj">
+  <%- include('../partials/caja-barra', { seccionCaja: 'historial' }) %>
+  <main class="cj-centro cj-centro--ancho">
+    <h1 class="cj-titulo">Mis cajas</h1>
+    <% if (!cajas.length) { %><p class="cj-apagado">Todavía no abriste ninguna caja.</p><% } %>
+    <div class="cj-tabla-envoltura">
+      <table class="cj-tabla">
+        <thead><tr><th>Caja</th><th>Apertura</th><th>Cierre</th><th>Ventas</th><th>Total vendido</th><th>Diferencia</th><th></th></tr></thead>
+        <tbody>
+          <% cajas.forEach(c => { %>
+            <tr>
+              <td><b>#<%= c.id %></b> <span class="cj-estado cj-estado--<%= c.estado %>"><%= c.estado === 'abierta' ? 'Abierta' : 'Cerrada' %></span></td>
+              <td><%= formatoFecha(c.abiertaEn, true) %></td>
+              <td><%= c.cerradaEn ? formatoFecha(c.cerradaEn, true) : '—' %></td>
+              <td><%= c.ventas %></td>
+              <td><%= precioCaja(c.totalVendido) %></td>
+              <td class="<%= c.diferencia < 0 ? 'cj-neg' : c.diferencia > 0 ? 'cj-pos-txt' : '' %>"><%= c.diferencia === null ? '—' : c.diferencia === 0 ? 'OK' : (c.diferencia > 0 ? '+' : '−') + precioCaja(Math.abs(c.diferencia)) %></td>
+              <td><a class="cj-link" href="<%= c.estado === 'abierta' ? '/caja' : '/caja/cierre/' + c.id %>">Ver</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </main>
+</div>
+<script src="/js/caja.js"></script>
+</body>
+</html>

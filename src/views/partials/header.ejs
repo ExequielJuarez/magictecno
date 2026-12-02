@@ -40,6 +40,9 @@
             <% if (esAdmin(usuarioLocal)) { %>
               <a href="/admin" class="cuenta__link cuenta__link--admin">Panel de administración →</a>
             <% } %>
+            <% if (puedeCobrar(usuarioLocal)) { %>
+              <a href="/caja" class="cuenta__link cuenta__link--admin">Caja (cobrar) →</a>
+            <% } %>
             <a href="/mi-cuenta/pedidos" class="cuenta__link">Mis pedidos</a>
             <a href="/mi-cuenta/datos" class="cuenta__link">Mis datos</a>
             <a href="/favoritos" class="cuenta__link">Favoritos</a>

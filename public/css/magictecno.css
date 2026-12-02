@@ -530,3 +530,7 @@ html.cats-abiertas, html.cats-abiertas body { overflow: hidden; }
   .barra-filtros__acciones .orden { flex: 1; min-width: 0; }
   .barra-filtros__acciones .orden select { width: 100%; }
 }
+
+/* Panel: botón "Cobrar" (abre la caja del local) */
+.adm-cobrar { margin-right: 6px; padding: 8px 14px; border-radius: 999px; background: var(--pink); color: #fff !important; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.adm-cobrar:hover { background: var(--pink-osc); }

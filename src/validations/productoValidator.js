@@ -23,6 +23,17 @@ module.exports = [
       return (elegidos.length > 0 && elegidos.every((v) => existentes.includes(v))) || Promise.reject();
     })
     .withMessage("Elegí al menos un color"),
+  body("codigoBarras")
+    .optional({ values: "falsy" })
+    .trim()
+    .matches(/^[0-9A-Za-z\-.]{4,40}$/)
+    .withMessage("Solo números y letras, entre 4 y 40 caracteres")
+    .bail()
+    .custom(async (codigo, { req }) => {
+      const otro = await db.Producto.findOne({ where: { codigoBarras: codigo }, attributes: ["id", "nombre"] });
+      if (otro && String(otro.id) !== String(req.params.id || "")) throw new Error(`Ese código ya lo tiene “${otro.nombre}”`);
+      return true;
+    }),
   body("precio").isFloat({ min: 1 }).withMessage("Ingresá un precio mayor a 0"),
   body("precioMayor")
     .optional({ values: "falsy" })

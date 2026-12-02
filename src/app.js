@@ -52,6 +52,8 @@ app.locals.formatoPrecio = (n) =>
 app.locals.descuentoTransferencia = 0.1;
 // Precio sin ",00": $12.825
 app.locals.precioCorto = (n) => "$" + Math.round(Number(n)).toLocaleString("es-AR");
+// Caja: sin redondear (muestra centavos solo si los hay): $86.289,57
+app.locals.precioCaja = (n) => "$" + Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 2 });
 app.locals.iconoCategoria = require("./helpers/iconos");
 app.locals.ico = require("./helpers/iconos").ico;
 // Datos de la tienda (razón social, CUIT, contacto…) para el pie y las páginas legales
@@ -97,6 +99,7 @@ app.use(async (req, res, next) => {
 });
 
 app.use("/admin", adminRouter);
+app.use("/caja", require("./routes/caja.Routes"));
 app.use("/", indexRouter);
 
 // Página que no existe

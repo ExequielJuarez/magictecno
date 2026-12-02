@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<div class="cj">
+  <%- include('../partials/caja-barra') %>
+  <main class="cj-centro">
+    <form class="cj-tarjeta cj-cerrar" action="/caja/cerrar" method="POST" data-esperado="<%= resumen.efectivoEnCaja %>">
+      <h1>Cerrar caja #<%= caja.id %></h1>
+      <p class="cj-apagado">Abierta el <%= formatoFecha(caja.abiertaEn, true) %>. Contá el efectivo que hay en el cajón e ingresá el total.</p>
+
+      <dl class="cj-resumen">
+        <div><dt>Efectivo inicial</dt><dd><%= precioCaja(resumen.montoInicial) %></dd></div>
+        <div><dt>Ventas en efectivo</dt><dd>+ <%= precioCaja(resumen.efectivoVentas) %></dd></div>
+        <% if (resumen.ingresos) { %><div><dt>Ingresos</dt><dd>+ <%= precioCaja(resumen.ingresos) %></dd></div><% } %>
+        <% if (resumen.retiros) { %><div><dt>Retiros</dt><dd>− <%= precioCaja(resumen.retiros) %></dd></div><% } %>
+        <div class="cj-resumen__total"><dt>Tendría que haber</dt><dd><%= precioCaja(resumen.efectivoEnCaja) %></dd></div>
+      </dl>
+
+      <label class="cj-campo">
+        <span>Efectivo contado</span>
+        <span class="cj-plata"><b>$</b><input type="number" name="efectivoContado" id="cjContado" min="0" step="any" inputmode="decimal" required autofocus placeholder="0"></span>
+      </label>
+      <p class="cj-diferencia" id="cjDiferencia" hidden></p>
+
+      <details class="cj-otros">
+        <summary>Cobrado con otros medios: <%= precioCaja(resumen.otrosMedios) %></summary>
+        <ul>
+          <% resumen.medios.filter(m => m.clave !== 'efectivo').forEach(m => { %><li><span><%= m.nombre %> (<%= m.ventas %>)</span><b><%= precioCaja(m.total) %></b></li><% }) %>
+        </ul>
+      </details>
+
+      <label class="cj-campo"><span>Nota (opcional)</span><input type="text" name="nota" maxlength="255" placeholder="Ej: faltante por un vuelto mal dado"></label>
+
+      <div class="cj-dialogo__pie">
+        <a href="/caja" class="cj-btn cj-btn--linea">Volver a cobrar</a>
+        <button type="submit" class="cj-btn cj-btn--oscuro" data-confirmar="¿Cerrar la caja? Después no vas a poder cobrar en ella.">Cerrar caja</button>
+      </div>
+    </form>
+  </main>
+</div>
+<script src="/js/caja.js"></script>
+</body>
+</html>

@@ -18,6 +18,10 @@ USE tienda_magictecno;
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS venta_items;
+DROP TABLE IF EXISTS ventas;
+DROP TABLE IF EXISTS caja_movimientos;
+DROP TABLE IF EXISTS cajas;
 DROP TABLE IF EXISTS contenido_inicio;
 DROP TABLE IF EXISTS arrepentimientos;
 DROP TABLE IF EXISTS notificaciones;
@@ -36,7 +40,7 @@ DROP TABLE IF EXISTS usuarios;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ----------------------------------------------------------
--- usuarios: clientes y administradores
+-- usuarios: clientes, administradores y cajeros
 -- password es NULL en cuentas creadas solo con Google
 -- ----------------------------------------------------------
 CREATE TABLE usuarios (
@@ -47,7 +51,7 @@ CREATE TABLE usuarios (
   telefono        VARCHAR(20)  NULL,
   password        CHAR(60)     NULL COMMENT 'hash bcrypt',
   google_id       VARCHAR(64)  NULL,
-  rol             ENUM('cliente', 'admin', 'superadmin') NOT NULL DEFAULT 'cliente' COMMENT 'superadmin: además edita la página de inicio',
+  rol             ENUM('cliente', 'admin', 'superadmin', 'cajero') NOT NULL DEFAULT 'cliente' COMMENT 'superadmin: además edita la página de inicio · cajero: solo cobra en la caja',
   newsletter      TINYINT(1)   NOT NULL DEFAULT 0,
   -- Datos guardados para completar el checkout (Mi cuenta → Mis datos)
   dni             VARCHAR(8)   NULL,
@@ -107,6 +111,7 @@ CREATE TABLE colores (
 CREATE TABLE productos (
   id              INT UNSIGNED      NOT NULL AUTO_INCREMENT,
   nombre          VARCHAR(150)      NOT NULL,
+  codigo_barras   VARCHAR(40)       NULL COMMENT 'EAN que lee el lector en la caja',
   categoria_id    SMALLINT UNSIGNED NOT NULL,
   subcategoria_id SMALLINT UNSIGNED NULL COMMENT 'opcional; si se borra la subcategoría queda en NULL',
   color_id        SMALLINT UNSIGNED NOT NULL,
@@ -122,6 +127,7 @@ CREATE TABLE productos (
   creado_en       DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
   actualizado_en  DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
+  UNIQUE KEY uq_productos_codigo_barras (codigo_barras),
   KEY idx_productos_categoria (categoria_id),
   KEY idx_productos_color (color_id),
   KEY idx_productos_subcategoria (subcategoria_id),
@@ -349,4 +355,81 @@ CREATE TABLE arrepentimientos (
   PRIMARY KEY (id),
   UNIQUE KEY uq_arrepentimientos_codigo (codigo),
   KEY idx_arrepentimientos_estado (estado, creado_en)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------
+-- Caja (cobro en el local): turnos de cada empleado, movimientos
+-- de efectivo, ventas y sus productos
+-- ----------------------------------------------------------
+CREATE TABLE IF NOT EXISTS cajas (
+  id                 INT UNSIGNED   NOT NULL AUTO_INCREMENT,
+  usuario_id         INT UNSIGNED   NOT NULL COMMENT 'empleado que abrió la caja',
+  estado             ENUM('abierta', 'cerrada') NOT NULL DEFAULT 'abierta',
+  monto_inicial      DECIMAL(12, 2) NOT NULL DEFAULT 0 COMMENT 'efectivo con el que arranca el turno',
+  efectivo_esperado  DECIMAL(12, 2) NULL COMMENT 'al cerrar: inicial + ventas en efectivo + ingresos - retiros',
+  efectivo_contado   DECIMAL(12, 2) NULL COMMENT 'al cerrar: lo que contó el empleado',
+  diferencia         DECIMAL(12, 2) NULL COMMENT 'contado - esperado (negativo: falta plata)',
+  nota_cierre        VARCHAR(255)   NULL,
+  abierta_en         DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  cerrada_en         DATETIME       NULL,
+  PRIMARY KEY (id),
+  KEY idx_cajas_usuario (usuario_id, estado),
+  KEY idx_cajas_fecha (abierta_en),
+  CONSTRAINT fk_cajas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS caja_movimientos (
+  id         INT UNSIGNED   NOT NULL AUTO_INCREMENT,
+  caja_id    INT UNSIGNED   NOT NULL,
+  tipo       ENUM('ingreso', 'retiro') NOT NULL,
+  monto      DECIMAL(12, 2) NOT NULL,
+  motivo     VARCHAR(120)   NOT NULL,
+  creado_en  DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_movimientos_caja (caja_id),
+  CONSTRAINT fk_movimientos_caja FOREIGN KEY (caja_id) REFERENCES cajas (id)
+    ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS ventas (
+  id                  INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  caja_id             INT UNSIGNED      NOT NULL,
+  usuario_id          INT UNSIGNED      NOT NULL COMMENT 'empleado que cobró',
+  estado              ENUM('completada', 'anulada') NOT NULL DEFAULT 'completada',
+  medio_pago          ENUM('efectivo', 'debito', 'credito', 'transferencia', 'qr') NOT NULL,
+  unidades            SMALLINT UNSIGNED NOT NULL,
+  mayorista           TINYINT(1)        NOT NULL DEFAULT 0 COMMENT '1: se cobró a precio por mayor (3 o más unidades)',
+  subtotal_minorista  DECIMAL(12, 2)    NOT NULL COMMENT 'lo que hubiera salido a precio minorista',
+  total               DECIMAL(12, 2)    NOT NULL,
+  paga_con            DECIMAL(12, 2)    NULL COMMENT 'efectivo: con cuánto pagó el cliente',
+  vuelto              DECIMAL(12, 2)    NULL,
+  anulada_en          DATETIME          NULL,
+  creado_en           DATETIME          NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_ventas_caja (caja_id, estado),
+  KEY idx_ventas_fecha (creado_en),
+  CONSTRAINT fk_ventas_caja FOREIGN KEY (caja_id) REFERENCES cajas (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_ventas_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+    ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS venta_items (
+  id               INT UNSIGNED      NOT NULL AUTO_INCREMENT,
+  venta_id         INT UNSIGNED      NOT NULL,
+  producto_id      INT UNSIGNED      NULL COMMENT 'NULL si después se borró el producto',
+  nombre           VARCHAR(150)      NOT NULL,
+  codigo           VARCHAR(40)       NULL,
+  cantidad         SMALLINT UNSIGNED NOT NULL,
+  precio_unitario  DECIMAL(12, 2)    NOT NULL,
+  costo_unitario   DECIMAL(12, 2)    NOT NULL DEFAULT 0 COMMENT 'solo lo ve el admin (ganancia)',
+  subtotal         DECIMAL(12, 2)    NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_venta_items_venta (venta_id),
+  KEY idx_venta_items_producto (producto_id),
+  CONSTRAINT fk_venta_items_venta FOREIGN KEY (venta_id) REFERENCES ventas (id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT fk_venta_items_producto FOREIGN KEY (producto_id) REFERENCES productos (id)
+    ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,0 +1,72 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-inicio') %>
+<% const plata = (n) => precioCaja(n || 0); const hora = (f) => new Date(f).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); %>
+<div class="adm-cab">
+  <div>
+    <p class="etiqueta-seccion"><a class="enlace" href="/admin/cajas">← Cajas</a></p>
+    <h1 class="adm-titulo titulo">Caja #<%= caja.id %> <span class="ac-estado ac-estado--<%= caja.estado %>"><%= caja.estado === 'abierta' ? 'Abierta' : 'Cerrada' %></span></h1>
+    <p class="apagado"><%= caja.empleado %> (<%= caja.empleadoEmail %>) · <%= formatoFecha(caja.abiertaEn, true) %><%= caja.cerradaEn ? ' → ' + formatoFecha(caja.cerradaEn, true) : ' · sigue abierta' %></p>
+  </div>
+  <a href="/caja/cierre/<%= caja.id %>" class="btn btn--linea btn--chico" target="_blank" rel="noopener">Imprimir resumen</a>
+</div>
+
+<div class="ac-kpis">
+  <div class="kpi kpi--volt"><span class="kpi__t">Vendido</span><b class="kpi__n"><%= plata(resumen.totalVendido) %></b><small><%= resumen.ventas %> ventas · <%= resumen.unidades %> unidades<%= resumen.anuladas ? ' · ' + resumen.anuladas + ' anuladas' : '' %></small></div>
+  <div class="kpi"><span class="kpi__t">Ganancia estimada</span><b class="kpi__n"><%= plata(resumen.ganancia) %></b><small>costo de lo vendido <%= plata(resumen.costo) %> · solo la ve el admin</small></div>
+  <div class="kpi"><span class="kpi__t">Efectivo</span><b class="kpi__n"><%= plata(caja.estado === 'cerrada' ? caja.efectivoEsperado : resumen.efectivoEnCaja) %></b><small>inicial <%= plata(resumen.montoInicial) %> + ventas <%= plata(resumen.efectivoVentas) %> + ingresos <%= plata(resumen.ingresos) %> − retiros <%= plata(resumen.retiros) %></small></div>
+  <% if (caja.estado === 'cerrada') { %>
+    <div class="kpi"><span class="kpi__t">Arqueo</span><b class="kpi__n <%= caja.diferencia < 0 ? 'ac-neg' : caja.diferencia > 0 ? 'ac-pos' : '' %>"><%= caja.diferencia === 0 ? 'Sin diferencia' : (caja.diferencia > 0 ? 'Sobran ' : 'Faltan ') + plata(Math.abs(caja.diferencia)) %></b><small>contado <%= plata(caja.efectivoContado) %><%= caja.notaCierre ? ' · “' + caja.notaCierre + '”' : '' %></small></div>
+  <% } %>
+</div>
+
+<div class="ac-dos">
+  <section class="panel">
+    <header class="panel__cab"><h2>Por medio de pago</h2></header>
+    <ul class="ac-lista">
+      <% resumen.medios.forEach(m => { %><li><span><%= m.nombre %> <small class="apagado">(<%= m.ventas %>)</small></span><b><%= plata(m.total) %></b></li><% }) %>
+    </ul>
+  </section>
+  <section class="panel">
+    <header class="panel__cab"><h2>Ingresos y retiros</h2></header>
+    <% if (!resumen.movimientos.length) { %><p class="apagado">Sin movimientos.</p><% } %>
+    <ul class="ac-lista">
+      <% resumen.movimientos.forEach(m => { %><li><span><%= hora(m.fecha) %> · <%= m.motivo %></span><b class="<%= m.tipo === 'retiro' ? 'ac-neg' : 'ac-pos' %>"><%= m.tipo === 'retiro' ? '−' : '+' %><%= plata(m.monto) %></b></li><% }) %>
+    </ul>
+  </section>
+</div>
+
+<section class="panel">
+  <header class="panel__cab"><h2>Ventas</h2><span class="apagado"><%= ventas.length %></span></header>
+  <% if (!ventas.length) { %><p class="apagado">Todavía no hay ventas en esta caja.</p><% } %>
+  <div class="ac-ventas">
+    <% ventas.forEach(v => { const costo = v.items.reduce((a, i) => a + i.costo * i.cantidad, 0); %>
+      <details class="ac-venta <%= v.estado === 'anulada' ? 'ac-venta--anulada' : '' %>">
+        <summary>
+          <b>#<%= v.id %></b><span><%= hora(v.fecha) %></span><span><%= v.medio %></span><span><%= v.unidades %> un.<%= v.mayorista ? ' · x mayor' : '' %></span>
+          <b class="ac-venta__total"><%= plata(v.total) %></b>
+          <span class="apagado">ganancia <%= plata(v.total - costo) %></span>
+          <% if (v.estado === 'anulada') { %><span class="ac-estado ac-estado--anulada">Anulada</span><% } %>
+        </summary>
+        <table class="ac-tabla ac-tabla--chica">
+          <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Costo</th><th>Subtotal</th></tr></thead>
+          <tbody>
+            <% v.items.forEach(i => { %><tr><td><%= i.nombre %><%= i.codigo ? ' · ' + i.codigo : '' %></td><td><%= i.cantidad %></td><td><%= plata(i.precio) %></td><td><%= plata(i.costo) %></td><td><%= plata(i.subtotal) %></td></tr><% }) %>
+          </tbody>
+        </table>
+        <div class="ac-venta__pie">
+          <% if (v.pagaCon !== null) { %><span class="apagado">Pagó con <%= plata(v.pagaCon) %> · vuelto <%= plata(v.vuelto) %></span><% } %>
+          <a class="enlace" href="/caja/ventas/<%= v.id %>/ticket" target="_blank" rel="noopener">Ver ticket</a>
+          <% if (v.estado === 'completada' && caja.estado === 'abierta') { %>
+            <form action="/caja/ventas/<%= v.id %>/anular" method="POST" data-msg="¿Anular la venta #<%= v.id %>? Se devuelve el stock." onsubmit="return confirm(this.dataset.msg)">
+              <input type="hidden" name="volver" value="admin"><input type="hidden" name="cajaId" value="<%= caja.id %>">
+              <button class="enlace ac-neg">Anular</button>
+            </form>
+          <% } %>
+        </div>
+      </details>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/admin-fin') %>
+</body>
+</html>

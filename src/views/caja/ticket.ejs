@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= titulo %> | Magic Tecno</title>
+  <style>
+    @page { size: 80mm auto; margin: 4mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: #eee; font: 13px/1.35 "Courier New", ui-monospace, monospace; color: #000; }
+    .t { width: 72mm; max-width: 100%; margin: 0 auto; padding: 10px 8px; background: #fff; }
+    .c { text-align: center; }
+    h1 { margin: 0 0 2px; font-size: 18px; }
+    p { margin: 2px 0; }
+    hr { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 2px 0; vertical-align: top; }
+    td:last-child { text-align: right; white-space: nowrap; padding-left: 6px; }
+    .n { font-size: 12px; }
+    .tot td { font-size: 16px; font-weight: bold; padding-top: 4px; }
+    .anulada { margin: 6px 0; padding: 4px; border: 2px solid #000; text-align: center; font-weight: bold; }
+    .acciones { display: flex; gap: 8px; justify-content: center; margin-top: 14px; font-family: system-ui, sans-serif; }
+    .acciones button { padding: 9px 16px; border: 0; border-radius: 999px; background: #e6197d; color: #fff; font-weight: 700; cursor: pointer; }
+    .acciones button + button { background: #0f2a5c; }
+    @media print { body { padding: 0; background: #fff; } .t { width: auto; padding: 0; } .acciones { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="t">
+    <div class="c">
+      <h1>MAGIC TECNO</h1>
+      <% if (tienda.razonSocial) { %><p><%= tienda.razonSocial %></p><% } %>
+      <% if (tienda.cuit) { %><p>CUIT <%= tienda.cuit %></p><% } %>
+      <p><%= tienda.direccion %></p>
+      <p>Comprobante no válido como factura</p>
+    </div>
+    <hr>
+    <p>Venta #<%= venta.id %></p>
+    <p><%= new Date(venta.fecha).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></p>
+    <p>Atendió: <%= venta.empleado %></p>
+    <% if (venta.estado === 'anulada') { %><p class="anulada">VENTA ANULADA</p><% } %>
+    <hr>
+    <table>
+      <% venta.items.forEach(i => { %>
+        <tr><td colspan="2"><%= i.nombre %></td></tr>
+        <tr class="n"><td><%= i.cantidad %> x <%= precioCaja(i.precio) %></td><td><%= precioCaja(i.subtotal) %></td></tr>
+      <% }) %>
+    </table>
+    <hr>
+    <table>
+      <% if (venta.mayorista) { %>
+        <tr class="n"><td>Precio por mayor (<%= venta.unidades %> un.)</td><td>-<%= precioCaja(venta.ahorro) %></td></tr>
+      <% } %>
+      <tr class="tot"><td>TOTAL</td><td><%= precioCaja(venta.total) %></td></tr>
+      <tr><td><%= venta.medio %></td><td><%= venta.pagaCon !== null ? precioCaja(venta.pagaCon) : '' %></td></tr>
+      <% if (venta.vuelto) { %><tr><td>Vuelto</td><td><%= precioCaja(venta.vuelto) %></td></tr><% } %>
+    </table>
+    <hr>
+    <div class="c">
+      <p>¡Gracias por tu compra!</p>
+      <% if (tienda.instagram) { %><p>@<%= String(tienda.usuario || '').replace(/^@/, '') %></p><% } %>
+    </div>
+  </div>
+  <div class="acciones">
+    <button type="button" onclick="window.print()">Imprimir</button>
+    <button type="button" onclick="window.close()">Cerrar</button>
+  </div>
+  <% if (imprimir) { %><script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 250); });</script><% } %>
+</body>
+</html>

@@ -4,6 +4,8 @@ module.exports = (sequelize, DataTypes) => {
     {
       id: { type: DataTypes.INTEGER.UNSIGNED, primaryKey: true, autoIncrement: true },
       nombre: { type: DataTypes.STRING(150), allowNull: false },
+      // Código de barras (EAN) que lee el lector en la caja
+      codigoBarras: { type: DataTypes.STRING(40), allowNull: true, unique: true, field: "codigo_barras" },
       categoriaId: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false },
       subcategoriaId: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: true },
       colorId: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false },

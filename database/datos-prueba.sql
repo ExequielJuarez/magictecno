@@ -13,6 +13,7 @@
 --   Cliente  demo@tienda.com   /  Demo1234
 --   Admin    admin@tienda.com  /  Admin1234
 --   Super    super@tienda.com  /  Super1234
+--   Cajeros  cajero1@tienda.com y cajero2@tienda.com  /  Cajero1234  (solo entran a la caja)
 --
 -- Uso:  npm run db:instalar   (carga schema.sql + este archivo)
 -- ==========================================================
@@ -22,6 +23,10 @@ SET NAMES utf8mb4;
 SET time_zone = '-03:00';
 
 SET FOREIGN_KEY_CHECKS = 0;
+TRUNCATE TABLE venta_items;
+TRUNCATE TABLE ventas;
+TRUNCATE TABLE caja_movimientos;
+TRUNCATE TABLE cajas;
 TRUNCATE TABLE notificaciones;
 TRUNCATE TABLE arrepentimientos;
 TRUNCATE TABLE pedido_items;
@@ -44,7 +49,9 @@ INSERT INTO usuarios (id, nombre, apellido, email, telefono, password, google_id
   (1, 'Cliente', 'Demo', 'demo@tienda.com', '385 555 4444', '$2b$10$jX3V6AhKp.Par41X/kOWfelfguSzaU4z/IZkvYOv0UHGBQ/6Rl2Oy', NULL, 'cliente', 1),
   (2, 'Admin', 'Magic Tecno', 'admin@tienda.com', NULL, '$2b$10$OUwf1N16MEgHBa5jhFt6K.cGjo4yUyiF/cOwUOBsyttSBQqgwMRYq', NULL, 'admin', 0),
   (3, 'Ana', 'Pérez', 'ana.perez@gmail.com', NULL, NULL, 'demo-ana.perez@gmail.com', 'cliente', 0),
-  (4, 'Super', 'Admin', 'super@tienda.com', NULL, '$2b$10$AhElj/1kwG2mSrQCEpRKI.eaaUIicEpYgvqxK2sckmrfVXodWJpke', NULL, 'superadmin', 0);
+  (4, 'Super', 'Admin', 'super@tienda.com', NULL, '$2b$10$AhElj/1kwG2mSrQCEpRKI.eaaUIicEpYgvqxK2sckmrfVXodWJpke', NULL, 'superadmin', 0),
+  (5, 'Lucía', 'Gómez', 'cajero1@tienda.com', NULL, '$2b$10$J1cfqiKheEs1vX0pcBwodOfkoxDArLNlArxZ.DDgbLb1lBmDawjea', NULL, 'cajero', 0),
+  (6, 'Martín', 'Díaz', 'cajero2@tienda.com', NULL, '$2b$10$2U/o8lJFlbw.JDEMOK8JkOoXepmF1/7w4pVupf6S.Z5wdfZFtCPFa', NULL, 'cajero', 0);
 
 -- ── Categorías (las de más productos primero) ───────────
 INSERT INTO categorias (id, nombre, slug, orden) VALUES
