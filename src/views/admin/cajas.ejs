@@ -1,41 +1,79 @@
 <%- include('../partials/head') %>
 <%- include('../partials/admin-inicio') %>
-<% const plata = (n) => precioCaja(n || 0); %>
+<%
+  const plata = (n) => precioCaja(n || 0);
+  const TZ = 'America/Argentina/Buenos_Aires';
+  const diaDe = (f) => new Date(f).toLocaleDateString('en-CA', { timeZone: TZ });
+  const nombreDia = (t) => {
+    if (t === hoy) return 'Hoy';
+    if (t === ayer) return 'Ayer';
+    const s = new Date(t + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  };
+  const hora = (f) => new Date(f).toLocaleTimeString('es-AR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+  // Agrupa las cajas por el día en que se abrieron
+  const grupos = [];
+  cajas.forEach(c => {
+    const d = diaDe(c.abiertaEn);
+    let g = grupos[grupos.length - 1];
+    if (!g || g.dia !== d) grupos.push(g = { dia: d, cajas: [], vendido: 0 });
+    g.cajas.push(c); g.vendido += c.totalVendido;
+  });
+  const semana = (() => { const d = new Date(hoy + 'T12:00:00'); d.setDate(d.getDate() - 6); return d.toLocaleDateString('en-CA'); })();
+  const atajos = [
+    { t: 'Todo', activo: !filtros.desde && !filtros.hasta, q: '' },
+    { t: 'Hoy', activo: filtros.desde === hoy && filtros.hasta === hoy, q: 'rango=hoy' },
+    { t: 'Ayer', activo: filtros.desde === ayer && filtros.hasta === ayer, q: 'rango=ayer' },
+    { t: 'Últimos 7 días', activo: filtros.desde === semana && filtros.hasta === hoy, q: 'rango=semana' },
+    { t: 'Este mes', activo: filtros.desde === hoy.slice(0, 8) + '01' && filtros.hasta === hoy && hoy.slice(8) !== '01', q: 'rango=mes' },
+  ];
+  const extra = [filtros.empleado ? 'empleado=' + filtros.empleado : '', filtros.estado ? 'estado=' + filtros.estado : ''].filter(Boolean);
+  const urlAtajo = (q) => { const p = [q, ...extra].filter(Boolean).join('&'); return '/admin/cajas' + (p ? '?' + p : ''); };
+%>
 <div class="adm-cab">
-  <div><p class="etiqueta-seccion">Local</p><h1 class="adm-titulo titulo">Cajas</h1></div>
+  <div><p class="etiqueta-seccion">Local</p><h1 class="adm-titulo titulo">Historial de cajas</h1></div>
   <a href="/caja" class="btn btn--volt btn--chico">Ir a cobrar</a>
 </div>
 
+<nav class="ac-atajos" aria-label="Período">
+  <% atajos.forEach(a => { %><a href="<%= urlAtajo(a.q) %>" class="filtro-chip <%= a.activo ? 'activo' : '' %>"><%= a.t %></a><% }) %>
+</nav>
+
 <form method="GET" class="ac-filtros panel">
   <label class="campo"><span class="campo__label">Empleado</span>
-    <select name="empleado"><option value="">Todos</option><% empleados.forEach(e => { %><option value="<%= e.id %>" <%= filtros.empleado === e.id ? 'selected' : '' %>><%= e.nombre %></option><% }) %>
-      <option value="<%= usuario.id %>" <%= filtros.empleado === usuario.id ? 'selected' : '' %>>Yo (<%= usuario.nombre %>)</option></select></label>
+    <select name="empleado"><option value="">Todos</option><% empleados.forEach(e => { %><option value="<%= e.id %>" <%= filtros.empleado === e.id ? 'selected' : '' %>><%= e.nombre %><%= e.rol !== 'cajero' ? ' (' + e.rol + ')' : '' %></option><% }) %></select></label>
   <label class="campo"><span class="campo__label">Estado</span>
     <select name="estado"><option value="">Todas</option><option value="abierta" <%= filtros.estado === 'abierta' ? 'selected' : '' %>>Abiertas</option><option value="cerrada" <%= filtros.estado === 'cerrada' ? 'selected' : '' %>>Cerradas</option></select></label>
-  <label class="campo"><span class="campo__label">Desde</span><input type="date" name="desde" value="<%= filtros.desde %>"></label>
-  <label class="campo"><span class="campo__label">Hasta</span><input type="date" name="hasta" value="<%= filtros.hasta %>"></label>
+  <label class="campo"><span class="campo__label">Desde</span><input type="date" name="desde" value="<%= filtros.desde %>" max="<%= hoy %>"></label>
+  <label class="campo"><span class="campo__label">Hasta</span><input type="date" name="hasta" value="<%= filtros.hasta %>" max="<%= hoy %>"></label>
   <div class="ac-filtros__acc"><button class="btn btn--volt btn--chico">Filtrar</button><a class="enlace" href="/admin/cajas">Limpiar</a></div>
 </form>
 
 <div class="ac-kpis">
-  <div class="kpi"><span class="kpi__t">Vendido</span><b class="kpi__n"><%= plata(totales.vendido) %></b><small><%= totales.ventas %> ventas en <%= cajas.length %> cajas</small></div>
-  <div class="kpi"><span class="kpi__t">Cajas abiertas</span><b class="kpi__n"><%= totales.abiertas %></b><small>ahora mismo</small></div>
+  <div class="kpi"><span class="kpi__t">Vendido</span><b class="kpi__n"><%= plata(totales.vendido) %></b><small><%= totales.ventas %> <%= totales.ventas === 1 ? 'venta' : 'ventas' %> en <%= totales.cajas %> <%= totales.cajas === 1 ? 'caja' : 'cajas' %></small></div>
+  <div class="kpi"><span class="kpi__t">Cajas abiertas</span><b class="kpi__n"><%= totales.abiertas %></b><small>en este filtro</small></div>
   <div class="kpi"><span class="kpi__t">Diferencias de arqueo</span><b class="kpi__n <%= totales.diferencia < 0 ? 'ac-neg' : '' %>"><%= totales.diferencia < 0 ? '−' : '' %><%= plata(Math.abs(totales.diferencia)) %></b><small>sumando faltantes y sobrantes</small></div>
 </div>
 
 <% if (!cajas.length) { %>
   <div class="panel"><p class="apagado" style="text-align:center;padding:30px">No hay cajas con esos filtros. Cuando un empleado abra su caja en <a class="enlace" href="/caja">/caja</a> aparece acá.</p></div>
 <% } else { %>
-<div class="panel ac-tabla-env">
+<% grupos.forEach(g => { %>
+<section class="panel ac-dia">
+  <header class="ac-dia__cab">
+    <h2><a href="/admin/cajas?dia=<%= g.dia %>"><%= nombreDia(g.dia) %></a></h2>
+    <span class="apagado"><%= g.cajas.length %> <%= g.cajas.length === 1 ? 'caja' : 'cajas' %> · <b><%= plata(g.vendido) %></b> vendido</span>
+  </header>
+  <div class="ac-tabla-env">
   <table class="ac-tabla">
-    <thead><tr><th>Caja</th><th>Empleado</th><th>Apertura</th><th>Cierre</th><th>Ventas</th><th>Vendido</th><th>Efectivo esperado</th><th>Contado</th><th>Diferencia</th><th></th></tr></thead>
+    <thead><tr><th>Caja</th><th>Encargado</th><th>Abrió</th><th>Cerró</th><th>Ventas</th><th>Vendido</th><th>Efectivo esperado</th><th>Contado</th><th>Diferencia</th><th></th></tr></thead>
     <tbody>
-      <% cajas.forEach(c => { %>
+      <% g.cajas.forEach(c => { const otroDia = c.cerradaEn && diaDe(c.cerradaEn) !== g.dia; %>
         <tr>
-          <td><b>#<%= c.id %></b> <span class="ac-estado ac-estado--<%= c.estado %>"><%= c.estado === 'abierta' ? 'Abierta' : 'Cerrada' %></span></td>
-          <td><%= c.empleado %></td>
-          <td><%= formatoFecha(c.abiertaEn, true) %></td>
-          <td><%= c.cerradaEn ? formatoFecha(c.cerradaEn, true) : '—' %></td>
+          <td><a class="enlace" href="/admin/cajas/<%= c.id %>"><b>#<%= c.id %></b></a> <span class="ac-estado ac-estado--<%= c.estado %>"><%= c.estado === 'abierta' ? 'Abierta' : 'Cerrada' %></span></td>
+          <td><a class="enlace" href="/admin/cajas?empleado=<%= c.usuarioId %>"><%= c.empleado %></a></td>
+          <td><%= hora(c.abiertaEn) %></td>
+          <td><%= c.cerradaEn ? (otroDia ? formatoFecha(c.cerradaEn, true) : hora(c.cerradaEn)) : '—' %></td>
           <td><%= c.ventas %></td>
           <td><b><%= plata(c.totalVendido) %></b></td>
           <td><%= c.efectivoEsperado === null ? '—' : plata(c.efectivoEsperado) %></td>
@@ -46,7 +84,17 @@
       <% }) %>
     </tbody>
   </table>
-</div>
+  </div>
+</section>
+<% }) %>
+
+<% if (paginas > 1) { %>
+<nav class="ac-paginas" aria-label="Páginas">
+  <% if (pagina > 1) { %><a class="btn btn--chico" href="<%= urlPagina(pagina - 1) %>">← Más nuevas</a><% } %>
+  <span class="apagado">Página <%= pagina %> de <%= paginas %></span>
+  <% if (pagina < paginas) { %><a class="btn btn--chico" href="<%= urlPagina(pagina + 1) %>">Más viejas →</a><% } %>
+</nav>
+<% } %>
 <% } %>
 <%- include('../partials/admin-fin') %>
 </body>

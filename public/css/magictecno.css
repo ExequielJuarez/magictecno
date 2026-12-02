@@ -534,3 +534,13 @@ html.cats-abiertas, html.cats-abiertas body { overflow: hidden; }
 /* Panel: botón "Cobrar" (abre la caja del local) */
 .adm-cobrar { margin-right: 6px; padding: 8px 14px; border-radius: 999px; background: var(--pink); color: #fff !important; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .adm-cobrar:hover { background: var(--pink-osc); }
+
+/* Barra del panel a todo lo ancho: logo pegado a la esquina izquierda, más lugar para el menú */
+.adm-top__fila { max-width: none; gap: 16px; padding-inline: clamp(12px, 1.6vw, 24px); }
+/* Si el menú no entra, que se deslice desde "Resumen" en vez de cortarlo (el centrado cortaba el primero) */
+.adm-nav { justify-content: flex-start; }
+.adm-nav > a:first-child { margin-left: auto; }
+.adm-nav > a:last-child { margin-right: auto; }
+@media (max-width: 1500px) { .adm-nav a { padding: 9px 12px; gap: 6px; } }
+@media (max-width: 1440px) and (min-width: 901px) { .adm-nav a svg { display: none; } }
+@media (max-width: 1300px) { .adm-nav a { font-size: 11px; padding: 8px 10px; } .adm-marca .marca-img { --logo-w: 92px; } }

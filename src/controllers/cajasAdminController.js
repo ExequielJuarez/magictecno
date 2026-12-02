@@ -14,39 +14,74 @@ async function base(req, extra) {
 
 // "2026-12-01" → fecha válida o null
 const fecha = (texto) => (/^\d{4}-\d{2}-\d{2}$/.test(String(texto || "")) ? String(texto) : null);
-const diaSiguiente = (texto) => {
+const aTexto = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const sumarDias = (texto, dias) => {
   const d = new Date(`${texto}T00:00:00`);
-  d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  d.setDate(d.getDate() + dias);
+  return aTexto(d);
 };
+const diaSiguiente = (texto) => sumarDias(texto, 1);
+// Hoy en Argentina (el servidor puede estar en otra zona horaria)
+const hoyTexto = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Argentina/Buenos_Aires" });
 
 module.exports = {
+  // Historial completo de cajas: cualquier día, cualquier empleado (de a 50 por página)
   async cajas(req, res) {
+    const hoy = hoyTexto();
     const filtros = {
       empleado: Number(req.query.empleado) || "",
       estado: ["abierta", "cerrada"].includes(req.query.estado) ? req.query.estado : "",
       desde: fecha(req.query.desde) || "",
       hasta: fecha(req.query.hasta) || "",
     };
+    // Atajos: un día puntual (dia=2026-12-01), hoy, ayer, últimos 7 días o este mes
+    const dia = fecha(req.query.dia);
+    if (dia) filtros.desde = filtros.hasta = dia;
+    if (req.query.rango === "hoy") filtros.desde = filtros.hasta = hoy;
+    if (req.query.rango === "ayer") filtros.desde = filtros.hasta = sumarDias(hoy, -1);
+    if (req.query.rango === "semana") (filtros.desde = sumarDias(hoy, -6)), (filtros.hasta = hoy);
+    if (req.query.rango === "mes") (filtros.desde = hoy.slice(0, 8) + "01"), (filtros.hasta = hoy);
+
+    const consulta = {
+      usuarioId: filtros.empleado || null,
+      estado: filtros.estado,
+      desde: filtros.desde || null,
+      hasta: filtros.hasta ? diaSiguiente(filtros.hasta) : null,
+    };
+    const POR_PAGINA = 50;
+    const totales = await caja.totalesDe(consulta);
+    const paginas = Math.max(1, Math.ceil(totales.cajas / POR_PAGINA));
+    const pagina = Math.min(Math.max(1, Number(req.query.pagina) || 1), paginas);
     const [cajas, empleados] = await Promise.all([
-      caja.listar({
-        usuarioId: filtros.empleado || null,
-        estado: filtros.estado,
-        desde: filtros.desde || null,
-        hasta: filtros.hasta ? diaSiguiente(filtros.hasta) : null,
-        limite: 200,
-      }),
-      caja.empleados(),
+      caja.listar({ ...consulta, limite: POR_PAGINA, pagina }),
+      caja.responsables(),
     ]);
-    const totales = {
-      vendido: cajas.reduce((a, c) => a + c.totalVendido, 0),
-      ventas: cajas.reduce((a, c) => a + c.ventas, 0),
-      diferencia: cajas.reduce((a, c) => a + (c.diferencia || 0), 0),
-      abiertas: cajas.filter((c) => c.estado === "abierta").length,
+    // Link a otra página conservando los filtros
+    const urlPagina = (p) => {
+      const params = new URLSearchParams();
+      if (filtros.empleado) params.set("empleado", filtros.empleado);
+      if (filtros.estado) params.set("estado", filtros.estado);
+      if (filtros.desde) params.set("desde", filtros.desde);
+      if (filtros.hasta) params.set("hasta", filtros.hasta);
+      if (p > 1) params.set("pagina", p);
+      return "/admin/cajas" + (params.toString() ? "?" + params : "");
     };
     res.render(
       "admin/cajas",
-      await base(req, { titulo: "Cajas", estilo: ["admin", "admin-cajas"], seccion: "cajas", cajas, empleados, filtros, totales })
+      await base(req, {
+        titulo: "Cajas",
+        estilo: ["admin", "admin-cajas"],
+        seccion: "cajas",
+        cajas,
+        empleados,
+        filtros,
+        totales,
+        pagina,
+        paginas,
+        urlPagina,
+        hoy,
+        ayer: sumarDias(hoy, -1),
+      })
     );
   },
 

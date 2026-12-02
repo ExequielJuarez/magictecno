@@ -22,10 +22,10 @@
 <% } %>
 
 <section class="kpis">
-  <article class="kpi"><span class="kpi__t">Ingresos</span><strong class="kpi__n"><%= formatoCompacto(m.ingresos) %></strong><small><%= m.pedidos %> pedidos · <%= m.unidades %> unidades</small></article>
+  <article class="kpi"><span class="kpi__t">Ingresos</span><strong class="kpi__n"><%= formatoCompacto(m.ingresos) %></strong><small><%= m.pedidos %> <%= m.pedidos === 1 ? 'pedido' : 'pedidos' %> online (<%= formatoCompacto(m.ingresosWeb) %>) · <%= m.ventasLocal %> <%= m.ventasLocal === 1 ? 'venta' : 'ventas' %> en el local (<%= formatoCompacto(m.ingresosLocal) %>) · <%= m.unidades %> unidades</small></article>
   <article class="kpi kpi--volt"><span class="kpi__t">Ganancia</span><strong class="kpi__n"><%= formatoCompacto(m.ganancia) %></strong>
     <small><%= formatoPorcentaje(m.margen) %> de margen<% if (delta !== null) { %> · <span class="<%= delta >= 0 ? 'sube' : 'baja' %>"><%= delta >= 0 ? '▲' : '▼' %> <%= formatoPorcentaje(Math.abs(delta)) %></span> vs. período anterior<% } %></small></article>
-  <article class="kpi"><span class="kpi__t">Ticket promedio</span><strong class="kpi__n"><%= formatoCompacto(m.ticketPromedio) %></strong><small>por pedido</small></article>
+  <article class="kpi"><span class="kpi__t">Ticket promedio</span><strong class="kpi__n"><%= formatoCompacto(m.ticketPromedio) %></strong><small>por pedido o venta</small></article>
   <article class="kpi"><span class="kpi__t">Stock en tienda</span><strong class="kpi__n"><%= stock.unidades %></strong><small>valor a precio de venta <%= formatoCompacto(stock.valorVenta) %></small></article>
 </section>
 
@@ -41,7 +41,7 @@
           <div class="barra" tabindex="0">
             <div class="barra__pila"><span class="barra__ing" style="height: <%= (d.ingresos / tope) * 100 %>%"></span><span class="barra__gan" style="height: <%= (d.ganancia / tope) * 100 %>%"></span></div>
             <small><%= serie.length > 14 ? (i % 2 ? '' : f.getDate()) : formatoFecha(d.fecha) %></small>
-            <span class="barra__tip"><strong><%= formatoFecha(d.fecha) %></strong><%= precio(d.ingresos) %> · <%= d.pedidos %> ped.<br>Ganancia <%= precio(d.ganancia) %></span>
+            <span class="barra__tip"><strong><%= formatoFecha(d.fecha) %></strong><%= precio(d.ingresos) %> · <%= d.pedidos %> ped. · <%= d.local %> en local<br>Ganancia <%= precio(d.ganancia) %></span>
           </div>
         <% }) %>
       </div>

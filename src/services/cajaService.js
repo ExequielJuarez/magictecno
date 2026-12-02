@@ -398,23 +398,60 @@ async function cerrar(usuarioId, { efectivoContado, nota }) {
 
 // ── Listados ────────────────────────────────────────────────
 // Cajas con sus totales (para el historial del empleado y el panel admin)
-async function listar({ usuarioId = null, estado = "", desde = null, hasta = null, limite = 100 } = {}) {
+function filtrosDeCajas({ usuarioId = null, estado = "", desde = null, hasta = null } = {}) {
   const filtros = [];
   const r = {};
   if (usuarioId) (filtros.push("c.usuario_id = :usuarioId"), (r.usuarioId = Number(usuarioId)));
   if (estado === "abierta" || estado === "cerrada") (filtros.push("c.estado = :estado"), (r.estado = estado));
   if (desde) (filtros.push("c.abierta_en >= :desde"), (r.desde = desde));
   if (hasta) (filtros.push("c.abierta_en < :hasta"), (r.hasta = hasta));
+  return { where: filtros.length ? "WHERE " + filtros.join(" AND ") : "", r };
+}
+
+// pagina: 1, 2, 3… (de a "limite" cajas, las más nuevas primero)
+async function listar({ limite = 100, pagina = 1, ...filtros } = {}) {
+  const { where, r } = filtrosDeCajas(filtros);
+  const tope = Math.max(1, Math.min(Number(limite) || 100, 500));
+  const desdeFila = (Math.max(1, Math.floor(Number(pagina)) || 1) - 1) * tope;
   const filas = await q(
     `SELECT c.*, u.nombre AS emp_nombre, u.apellido AS emp_apellido, u.email AS emp_email,
        (SELECT COUNT(*) FROM ventas v WHERE v.caja_id = c.id AND v.estado = 'completada') AS cant_ventas,
        (SELECT COALESCE(SUM(total), 0) FROM ventas v WHERE v.caja_id = c.id AND v.estado = 'completada') AS total_vendido
      FROM cajas c JOIN usuarios u ON u.id = c.usuario_id
-     ${filtros.length ? "WHERE " + filtros.join(" AND ") : ""}
-     ORDER BY c.estado = 'abierta' DESC, c.id DESC LIMIT ${Math.max(1, Math.min(Number(limite) || 100, 500))}`,
+     ${where}
+     ORDER BY c.abierta_en DESC, c.id DESC LIMIT ${tope} OFFSET ${desdeFila}`,
     r
   );
   return filas.map((f) => ({ ...normalizarCaja(f), ventas: Number(f.cant_ventas), totalVendido: n(f.total_vendido) }));
+}
+
+// Totales de todas las cajas que cumplen los filtros (no solo la página que se ve)
+async function totalesDe(filtros = {}) {
+  const { where, r } = filtrosDeCajas(filtros);
+  const [t] = await q(
+    `SELECT COUNT(*) AS cajas, SUM(c.estado = 'abierta') AS abiertas, COALESCE(SUM(c.diferencia), 0) AS diferencia,
+       (SELECT COUNT(*) FROM ventas v JOIN cajas c ON c.id = v.caja_id ${where ? where + " AND" : "WHERE"} v.estado = 'completada') AS ventas,
+       (SELECT COALESCE(SUM(v.total), 0) FROM ventas v JOIN cajas c ON c.id = v.caja_id ${where ? where + " AND" : "WHERE"} v.estado = 'completada') AS vendido
+     FROM cajas c ${where}`,
+    r
+  );
+  return {
+    cajas: Number(t.cajas),
+    abiertas: Number(t.abiertas || 0),
+    diferencia: n(t.diferencia),
+    ventas: Number(t.ventas),
+    vendido: n(t.vendido),
+  };
+}
+
+// Todos los que abrieron alguna caja (cajeros, ex cajeros y admins) para el filtro del panel
+async function responsables() {
+  const filas = await q(
+    `SELECT DISTINCT u.id, u.nombre, u.apellido, u.rol FROM cajas c JOIN usuarios u ON u.id = c.usuario_id
+     UNION SELECT u.id, u.nombre, u.apellido, u.rol FROM usuarios u WHERE u.rol = 'cajero'
+     ORDER BY nombre, apellido`
+  );
+  return filas.map((f) => ({ id: f.id, nombre: `${f.nombre} ${f.apellido || ""}`.trim(), rol: f.rol }));
 }
 
 // Empleados con rol cajero (y si tienen la caja abierta)
@@ -454,5 +491,7 @@ module.exports = {
   movimiento,
   cerrar,
   listar,
+  totalesDe,
+  responsables,
   empleados,
 };

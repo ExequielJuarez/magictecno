@@ -314,11 +314,34 @@ async function metricas(dias = 30) {
   ]);
   const pedidos = validos.map(plano);
 
+  // Ventas cobradas en el local (caja), sin las anuladas
+  const tipo = { type: db.Sequelize.QueryTypes.SELECT };
+  const [ventasLocal, itemsLocal, [localAnterior]] = await Promise.all([
+    db.sequelize.query(
+      "SELECT id, total, creado_en FROM ventas WHERE estado = 'completada' AND creado_en >= :desde",
+      { ...tipo, replacements: { desde } }
+    ),
+    db.sequelize.query(
+      `SELECT i.venta_id, i.producto_id, i.nombre, i.cantidad, i.precio_unitario, i.costo_unitario
+       FROM venta_items i JOIN ventas v ON v.id = i.venta_id
+       WHERE v.estado = 'completada' AND v.creado_en >= :desde`,
+      { ...tipo, replacements: { desde } }
+    ),
+    db.sequelize.query(
+      `SELECT COUNT(DISTINCT v.id) AS ventas, COALESCE(SUM(i.subtotal - i.costo_unitario * i.cantidad), 0) AS ganancia
+       FROM ventas v JOIN venta_items i ON i.venta_id = v.id
+       WHERE v.estado = 'completada' AND v.creado_en >= :antesDesde AND v.creado_en < :desde`,
+      { ...tipo, replacements: { antesDesde, desde } }
+    ),
+  ]);
+  const costoPorVenta = {};
+  itemsLocal.forEach((i) => (costoPorVenta[i.venta_id] = (costoPorVenta[i.venta_id] || 0) + Number(i.costo_unitario) * i.cantidad));
+
   // Serie diaria (todos los días, aunque no haya ventas)
   const serie = Array.from({ length: dias }, (_, d) => {
     const fecha = new Date(desde);
     fecha.setDate(desde.getDate() + d);
-    return { fecha, ingresos: 0, costo: 0, ganancia: 0, pedidos: 0 };
+    return { fecha, ingresos: 0, costo: 0, ganancia: 0, pedidos: 0, local: 0 };
   });
   pedidos.forEach((p) => {
     const dia = serie[Math.round((inicioDelDia(p.fecha) - desde) / 86400000)];
@@ -327,6 +350,15 @@ async function metricas(dias = 30) {
     dia.costo += p.costo;
     dia.ganancia += p.ganancia;
     dia.pedidos += 1;
+  });
+  ventasLocal.forEach((v) => {
+    const dia = serie[Math.round((inicioDelDia(v.creado_en) - desde) / 86400000)];
+    if (!dia) return;
+    const costo = costoPorVenta[v.id] || 0;
+    dia.ingresos += Number(v.total);
+    dia.costo += costo;
+    dia.ganancia += Number(v.total) - costo;
+    dia.local += 1;
   });
 
   // Ranking de productos por ganancia
@@ -340,10 +372,22 @@ async function metricas(dias = 30) {
       fila.ganancia += (i.precio - i.costo) * i.cantidad;
     })
   );
+  itemsLocal.forEach((i) => {
+    const clave = i.producto_id || `borrado-${i.nombre}`;
+    const fila = (porProducto[clave] ||= { id: i.producto_id, nombre: i.nombre, unidades: 0, ingresos: 0, ganancia: 0 });
+    fila.unidades += i.cantidad;
+    fila.ingresos += Number(i.precio_unitario) * i.cantidad;
+    fila.ganancia += (Number(i.precio_unitario) - Number(i.costo_unitario)) * i.cantidad;
+  });
 
   const ingresos = serie.reduce((acc, d) => acc + d.ingresos, 0);
   const ganancia = serie.reduce((acc, d) => acc + d.ganancia, 0);
-  const unidades = pedidos.reduce((acc, p) => acc + p.items.reduce((a, i) => a + i.cantidad, 0), 0);
+  const ingresosLocal = ventasLocal.reduce((acc, v) => acc + Number(v.total), 0);
+  const unidades =
+    pedidos.reduce((acc, p) => acc + p.items.reduce((a, i) => a + i.cantidad, 0), 0) +
+    itemsLocal.reduce((acc, i) => acc + i.cantidad, 0);
+  const operaciones = pedidos.length + ventasLocal.length;
+  const huboAntes = anteriores.length || Number(localAnterior?.ventas);
 
   return {
     dias,
@@ -352,9 +396,14 @@ async function metricas(dias = 30) {
     ganancia,
     margen: ingresos ? ganancia / ingresos : 0,
     pedidos: pedidos.length,
+    ventasLocal: ventasLocal.length,
+    ingresosLocal,
+    ingresosWeb: ingresos - ingresosLocal,
     unidades,
-    ticketPromedio: pedidos.length ? ingresos / pedidos.length : 0,
-    gananciaAnterior: anteriores.length ? anteriores.reduce((acc, p) => acc + Number(p.ganancia), 0) : null,
+    ticketPromedio: operaciones ? ingresos / operaciones : 0,
+    gananciaAnterior: huboAntes
+      ? anteriores.reduce((acc, p) => acc + Number(p.ganancia), 0) + Number(localAnterior?.ganancia || 0)
+      : null,
     serie,
     topProductos: Object.values(porProducto).sort((a, b) => b.ganancia - a.ganancia).slice(0, 5),
     pendientes: await pendientes(),
