@@ -78,3 +78,16 @@
     window.addEventListener("beforeunload", () => es.close());
   }
 })();
+
+// "Ver más": muestra de a 10 los elementos ocultos de una lista (ej. Stock para reponer)
+document.querySelectorAll("[data-ver-mas]").forEach((btn) => {
+  const lista = document.getElementById(btn.dataset.verMas);
+  if (!lista) return;
+  btn.addEventListener("click", () => {
+    const ocultos = [...lista.querySelectorAll(":scope > [hidden]")];
+    ocultos.slice(0, 10).forEach((el) => (el.hidden = false));
+    const quedan = ocultos.length - 10;
+    if (quedan > 0) btn.textContent = `Ver más (${quedan})`;
+    else btn.remove();
+  });
+});

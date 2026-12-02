@@ -79,13 +79,17 @@
   <article class="panel">
     <header class="panel__cab"><h2>Stock para reponer</h2><span class="apagado"><%= unidadesBajo %> <%= unidadesBajo === 1 ? 'producto' : 'productos' %></span></header>
     <% if (!unidadesBajo) { %><p class="apagado">Todo el stock está al día.</p><% } %>
-    <ul class="alertas-stock">
-      <% stock.sinStock.concat(stock.bajo).forEach(p => { %>
-        <li><span class="alertas-stock__foto"><% if (p.imagen) { %><img src="<%= p.imagen %>" alt=""><% } %></span>
+    <% const INICIALES = 6; %>
+    <ul class="alertas-stock" id="alertas-stock">
+      <% stock.sinStock.concat(stock.bajo).forEach((p, i) => { %>
+        <li <%= i >= INICIALES ? 'hidden' : '' %>><span class="alertas-stock__foto"><% if (p.imagen) { %><img src="<%= p.imagen %>" alt="" loading="lazy"><% } %></span>
           <a href="/admin/productos/<%= p.id %>"><%= p.nombre %></a>
           <span class="estado <%= p.stock === 0 ? 'estado--cancelado' : 'estado--alerta' %>"><%= p.stock === 0 ? 'Sin stock' : p.stock + ' u.' %></span></li>
       <% }) %>
     </ul>
+    <% if (unidadesBajo > INICIALES) { %>
+      <button type="button" class="btn btn--chico alertas-stock__mas" data-ver-mas="alertas-stock">Ver más (<%= unidadesBajo - INICIALES %>)</button>
+    <% } %>
   </article>
 </section>
 <%- include('../partials/admin-fin') %>
