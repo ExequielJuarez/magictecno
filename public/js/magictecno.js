@@ -53,6 +53,7 @@
     const texto = btn.textContent;
     const r = await pedir("/carrito/agregar", { metodo: "POST", datos: { id: btn.dataset.agregar, cantidad: 1 } });
     btn.disabled = false;
+    if (!r.ok && r.elegirOpciones) return (location.href = "/producto/" + btn.dataset.agregar);
     if (!r.ok) return toast(r.mensaje || "No se pudo agregar", "error");
     contadorCarrito(r.cantidad);
     btn.textContent = "✓ Agregado";

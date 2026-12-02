@@ -31,12 +31,15 @@ async function agregar(session, { id, cantidad = 1, color = null, talle = null }
   if (producto.stock <= 0) return { ok: false, mensaje: "Este producto no tiene stock por ahora" };
 
   const carrito = obtener(session);
-  // Solo se acepta un color en el que se venda el producto (si no, el principal).
+  // Si el producto viene en varios colores, el color es obligatorio (antes se tomaba el
+  // primero sin avisar y el pedido llegaba con un color que el cliente no eligió).
   // Con un solo color (una yerba, un bombillón) no se guarda: no hay nada que elegir.
-  const colorFinal =
-    producto.colores.length > 1
-      ? (producto.colores.find((c) => c.nombre === color) || producto.colores[0]).nombre
-      : null;
+  let colorFinal = null;
+  if (producto.colores.length > 1) {
+    const elegido = String(color || "").trim().toLowerCase();
+    colorFinal = producto.colores.find((c) => c.nombre.toLowerCase() === elegido)?.nombre || null;
+    if (!colorFinal) return { ok: false, mensaje: "Elegí el color para agregarlo al carrito", elegirOpciones: true };
+  }
   // El talle es obligatorio si la prenda se vende en talles
   let talleFinal = null;
   if (producto.talles.length) {

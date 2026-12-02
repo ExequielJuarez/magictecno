@@ -14,5 +14,9 @@
     <div><b><%= precioCorto(p.precio) %></b><small>Minorista</small></div>
     <div class="precios-mt__mayor"><b><%= precioCorto(p.precioMayor) %></b><small>Mayorista<% if (off) { %> · -<%= off %>%<% } %></small></div>
   </div>
-  <button type="button" class="mt-add" data-agregar="<%= p.id %>" <%= agotado ? 'disabled' : '' %>><% if (agotado) { %>Sin stock<% } else { %><%- ico("carrito") %>Agregar al carrito<% } %></button>
+  <% if (!agotado && ((p.colores || []).length > 1 || (p.talles || []).length)) { %>
+    <a href="/producto/<%= p.id %>" class="mt-add"><%- ico("carrito") %><%= (p.colores || []).length > 1 ? 'Elegir color' : 'Elegir talle' %></a>
+  <% } else { %>
+    <button type="button" class="mt-add" data-agregar="<%= p.id %>" <%= agotado ? 'disabled' : '' %>><% if (agotado) { %>Sin stock<% } else { %><%- ico("carrito") %>Agregar al carrito<% } %></button>
+  <% } %>
 </article>
