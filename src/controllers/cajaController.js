@@ -33,8 +33,38 @@ module.exports = {
       const ultimas = await caja.listar({ usuarioId: u.id, estado: "cerrada", limite: 1 });
       return res.render("caja/abrir", vista(req, { titulo: "Abrir caja", ultima: ultimas[0] || null }));
     }
-    const [resumen, ventas] = await Promise.all([caja.resumen(abierta.id), caja.ventasDe(abierta.id, { limite: 30 })]);
-    res.render("caja/cobrar", vista(req, { titulo: "Caja", caja: abierta, resumen, ventas }));
+    const [resumen, tarjetas] = await Promise.all([caja.resumen(abierta.id), caja.tarjetas({ soloActivas: true })]);
+    res.render("caja/cobrar", vista(req, { titulo: "Vender", seccionCaja: "vender", caja: abierta, resumen, tarjetas }));
+  },
+
+  // Pantalla Caja: ventas del turno, totales por forma de pago, entradas/salidas y estadísticas
+  async ventas(req, res) {
+    const abierta = await caja.abierta(usuarioDe(req).id);
+    if (!abierta) return res.redirect("/caja");
+    const [resumen, ventas, estadisticas, tarjetas] = await Promise.all([
+      caja.resumen(abierta.id),
+      caja.ventasDe(abierta.id, { limite: 2000 }),
+      caja.estadisticas(abierta.id),
+      caja.tarjetas({ soloActivas: true }),
+    ]);
+    res.render("caja/ventas", vista(req, { titulo: "Caja", seccionCaja: "caja", caja: abierta, resumen, ventas, estadisticas, tarjetas }));
+  },
+
+  // Lista paginada de artículos (JSON)
+  async articulos(req, res) {
+    res.json({ ok: true, ...(await caja.articulos({ texto: req.query.q, pagina: req.query.pagina, porPagina: req.query.porPagina })) });
+  },
+
+  // Cambiar la forma de pago / comprobante de una venta (JSON)
+  async editar(req, res) {
+    const u = usuarioDe(req);
+    try {
+      const r = await caja.editar(req.params.id, req.body || {}, { usuarioId: u.id, esAdmin: esAdmin(u) });
+      req.session.flash = `Venta N° ${r.ventaId} corregida.`;
+      res.json({ ok: true, ...r });
+    } catch (error) {
+      fallo(req, res, error, "/caja/ventas");
+    }
   },
 
   async abrir(req, res) {
@@ -75,26 +105,26 @@ module.exports = {
     try {
       const id = await caja.anular(req.params.id, { usuarioId: u.id, esAdmin: esAdmin(u) });
       req.session.flash = `Venta #${id} anulada. El stock volvió a cargarse.`;
-      res.redirect(req.body.volver === "admin" && esAdmin(u) ? `/admin/cajas/${req.body.cajaId}` : "/caja");
+      res.redirect(req.body.volver === "admin" && esAdmin(u) ? `/admin/cajas/${req.body.cajaId}` : "/caja/ventas");
     } catch (error) {
-      fallo(req, res, error);
+      fallo(req, res, error, "/caja/ventas");
     }
   },
 
   async movimiento(req, res) {
     try {
       await caja.movimiento(usuarioDe(req).id, req.body);
-      req.session.flash = req.body.tipo === "retiro" ? "Retiro registrado." : "Ingreso registrado.";
-      res.redirect("/caja");
+      req.session.flash = req.body.tipo === "retiro" ? "Salida de efectivo registrada." : "Entrada de efectivo registrada.";
+      res.redirect("/caja/ventas");
     } catch (error) {
-      fallo(req, res, error);
+      fallo(req, res, error, "/caja/ventas");
     }
   },
 
   async verCerrar(req, res) {
     const abierta = await caja.abierta(usuarioDe(req).id);
     if (!abierta) return res.redirect("/caja");
-    res.render("caja/cerrar", vista(req, { titulo: "Cerrar caja", caja: abierta, resumen: await caja.resumen(abierta.id) }));
+    res.render("caja/cerrar", vista(req, { titulo: "Cerrar caja", seccionCaja: "caja", caja: abierta, resumen: await caja.resumen(abierta.id) }));
   },
 
   async cerrar(req, res) {
@@ -113,12 +143,12 @@ module.exports = {
     const c = await caja.obtener(req.params.id);
     if (!c || (c.usuarioId !== u.id && !esAdmin(u))) return next();
     const resumen = await caja.resumen(c.id);
-    res.render("caja/cierre", vista(req, { titulo: `Cierre de caja #${c.id}`, caja: c, resumen }));
+    res.render("caja/cierre", vista(req, { titulo: `Cierre de caja #${c.id}`, seccionCaja: "caja", caja: c, resumen }));
   },
 
   async historial(req, res) {
     const cajas = await caja.listar({ usuarioId: usuarioDe(req).id, limite: 60 });
-    res.render("caja/historial", vista(req, { titulo: "Mis cajas", cajas }));
+    res.render("caja/historial", vista(req, { titulo: "Mis cajas", seccionCaja: "historial", cajas }));
   },
 
   // Ticket de una venta (para imprimir en la impresora de tickets)

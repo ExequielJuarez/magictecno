@@ -42,7 +42,7 @@
     <% ventas.forEach(v => { const costo = v.items.reduce((a, i) => a + i.costo * i.cantidad, 0); %>
       <details class="ac-venta <%= v.estado === 'anulada' ? 'ac-venta--anulada' : '' %>">
         <summary>
-          <b>#<%= v.id %></b><span><%= hora(v.fecha) %></span><span><%= v.medio %></span><span><%= v.unidades %> un.<%= v.mayorista ? ' · x mayor' : '' %></span>
+          <b>#<%= v.id %></b><span><%= hora(v.fecha) %></span><span><%= v.medio %><%= v.tarjeta ? ' · ' + v.tarjeta + ' ' + v.cuotas + ' c.' : '' %></span><span><%= v.unidades %> un.<%= v.mayorista ? ' · x mayor' : '' %><%= v.descuento ? ' · −' + v.descuentoPct + '%' : '' %></span><span class="apagado"><%= v.comprobante === 'factura' ? 'Factura' : 'Recibo' %></span>
           <b class="ac-venta__total"><%= plata(v.total) %></b>
           <span class="apagado">ganancia <%= plata(v.total - costo) %></span>
           <% if (v.estado === 'anulada') { %><span class="ac-estado ac-estado--anulada">Anulada</span><% } %>
@@ -50,11 +50,14 @@
         <table class="ac-tabla ac-tabla--chica">
           <thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Costo</th><th>Subtotal</th></tr></thead>
           <tbody>
-            <% v.items.forEach(i => { %><tr><td><%= i.nombre %><%= i.codigo ? ' · ' + i.codigo : '' %></td><td><%= i.cantidad %></td><td><%= plata(i.precio) %></td><td><%= plata(i.costo) %></td><td><%= plata(i.subtotal) %></td></tr><% }) %>
+            <% v.items.forEach(i => { %><tr><td><%= i.nombre %><%= i.generico ? ' (genérico)' : i.codigo ? ' · ' + i.codigo : '' %></td><td><%= i.cantidad %></td><td><%= plata(i.precio) %></td><td><%= plata(i.costo) %></td><td><%= plata(i.subtotal) %></td></tr><% }) %>
           </tbody>
         </table>
         <div class="ac-venta__pie">
+          <% if (v.descuento) { %><span class="apagado">Descuento <%= v.descuentoPct %>%: −<%= plata(v.descuento) %></span><% } %>
+          <% if (v.recargo) { %><span class="apagado">Recargo cuotas <%= v.recargoPct %>%: +<%= plata(v.recargo) %></span><% } %>
           <% if (v.pagaCon !== null) { %><span class="apagado">Pagó con <%= plata(v.pagaCon) %> · vuelto <%= plata(v.vuelto) %></span><% } %>
+          <% if (v.editadaEn) { %><span class="apagado">Forma de pago corregida</span><% } %>
           <a class="enlace" href="/caja/ventas/<%= v.id %>/ticket" target="_blank" rel="noopener">Ver ticket</a>
           <% if (v.estado === 'completada' && caja.estado === 'abierta') { %>
             <form action="/caja/ventas/<%= v.id %>/anular" method="POST" data-msg="¿Anular la venta #<%= v.id %>? Se devuelve el stock." onsubmit="return confirm(this.dataset.msg)">

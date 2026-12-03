@@ -95,6 +95,35 @@ module.exports = {
     );
   },
 
+  // ── Tarjetas de crédito y recargos por cuotas ─────────────
+  async tarjetas(req, res) {
+    res.render(
+      "admin/tarjetas",
+      await base(req, { titulo: "Tarjetas y cuotas", estilo: ["admin", "admin-cajas"], seccion: "cajas", tarjetas: await caja.tarjetas() })
+    );
+  },
+
+  async guardarTarjeta(req, res) {
+    try {
+      await caja.guardarTarjeta(req.params.id, {
+        nombre: req.body.nombre,
+        activa: req.body.activa === "1",
+        recargos: Object.fromEntries(Array.from({ length: 24 }, (_, i) => [i + 1, req.body[`recargo_${i + 1}`]])),
+      });
+      req.session.flash = req.params.id ? "Tarjeta guardada." : "Tarjeta agregada.";
+    } catch (error) {
+      if (!(error instanceof caja.ErrorCaja)) throw error;
+      req.session.flash = error.mensaje;
+    }
+    res.redirect("/admin/tarjetas");
+  },
+
+  async borrarTarjeta(req, res) {
+    await caja.borrarTarjeta(req.params.id);
+    req.session.flash = "Tarjeta borrada. Las ventas ya hechas con ella no cambian.";
+    res.redirect("/admin/tarjetas");
+  },
+
   // ── Empleados (cajeros) ───────────────────────────────────
   async empleados(req, res) {
     res.render(

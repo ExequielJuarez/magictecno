@@ -1,0 +1,31 @@
+<%# Armazón de la caja, estilo sistema clásico: barra lateral oscura con íconos grandes y barra de arriba.
+    Cada vista lo abre con caja-inicio y lo cierra con caja-fin. seccionCaja: 'vender' | 'caja' | 'historial' %>
+<%
+  const secC = locals.seccionCaja || 'vender';
+  const icoPos = {
+    vender: '<path d="M3 4h2l2.4 11.2a1 1 0 001 .8h9.2a1 1 0 001-.8L20 8H6.2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/>',
+    caja: '<rect x="3" y="10" width="18" height="10" rx="1.5"/><path d="M7 10V4h10v6M7 15h3M14 15h3"/>',
+    historial: '<path d="M4 4h16v16H4zM4 9h16M9 9v11"/>',
+    panel: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+  };
+  const enlaces = [['vender', '/caja', 'Vender'], ['caja', '/caja/ventas', 'Caja'], ['historial', '/caja/historial', 'Mis cajas']];
+  if (esAdminCaja) enlaces.push(['panel', '/admin/cajas', 'Panel']);
+%>
+<div class="pos">
+  <nav class="pos-lado" aria-label="Caja">
+    <a href="/caja" class="pos-lado__logo" aria-label="Magic Tecno · Vender"><img src="/img/logo-magictecno-sin-fondo.png" alt="" width="770" height="500"></a>
+    <% enlaces.forEach(([k, url, texto]) => { %>
+      <a href="<%= url %>" class="pos-lado__item <%= secC === k ? 'on' : '' %>" <%- secC === k ? 'aria-current="page"' : '' %>>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- icoPos[k] %></svg>
+        <span><%= texto %></span>
+      </a>
+    <% }) %>
+  </nav>
+  <div class="pos-cuerpo">
+    <header class="pos-top">
+      <span class="pos-top__tienda">Magic Tecno</span>
+      <% if (locals.caja && caja.estado === 'abierta') { %><span class="pos-top__caja">Caja #<%= caja.id %> abierta</span><% } %>
+      <span class="pos-top__usuario"><b><%= usuario.nombre %> <%= usuario.apellido || '' %></b><small><%= esAdminCaja ? 'Administrador' : 'Cajero' %></small></span>
+      <form action="/logout" method="POST"><button type="submit" class="pos-top__salir">Salir</button></form>
+    </header>
+    <% if (locals.flash) { %><div class="pos-flash" role="status" data-flash><%= flash %></div><% } %>

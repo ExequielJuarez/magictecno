@@ -1,0 +1,193 @@
+<%- include('../partials/head') %>
+<%- include('../partials/caja-inicio') %>
+<%
+  const hora = (f) => new Date(f).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  const formaPago = (v) => v.medio + (v.tarjeta ? ' · ' + v.tarjeta + ' ' + v.cuotas + (v.cuotas === 1 ? ' cuota' : ' cuotas') : '');
+  const e = estadisticas;
+  const maxHora = Math.max(1, ...e.horas.map(h => h.total));
+%>
+<main class="pos-caja">
+  <section class="pos-panel pos-caja__ventas" aria-labelledby="posVentasTitulo">
+    <header class="pos-panel__cab">
+      <h2 id="posVentasTitulo">Caja #<%= caja.id %> <small>abierta <%= formatoFecha(caja.abiertaEn, true) %></small></h2>
+      <div class="pos-panel__btns">
+        <button type="button" class="pos-btn" data-mov="ingreso">Entrada</button>
+        <button type="button" class="pos-btn" data-mov="retiro">Salida</button>
+        <button type="button" class="pos-btn" id="posVerEstad">Estadísticas</button>
+      </div>
+    </header>
+
+    <div class="pos-tabla-env" id="posVentasEnv">
+      <table class="pos-tabla pos-tabla--ventas">
+        <thead><tr><th class="pos-col-acc">Acción</th><th>Hora</th><th>N°</th><th>Forma de pago</th><th>Comprobante</th><th class="num">Importe</th></tr></thead>
+        <tbody id="posVentas">
+          <% ventas.forEach(v => { %>
+            <tr class="<%= v.estado === 'anulada' ? 'anulada' : '' %>" data-venta="<%= v.id %>">
+              <td class="pos-col-acc">
+                <div class="pos-acc">
+                  <button type="button" class="pos-btn pos-btn--accion" data-ver="<%= v.id %>" title="Ver venta">Ver</button>
+                  <% if (v.estado === 'completada') { %>
+                    <button type="button" class="pos-btn pos-btn--accion" data-editar="<%= v.id %>" title="Cambiar forma de pago o comprobante">Editar</button>
+                    <form action="/caja/ventas/<%= v.id %>/anular" method="POST" data-confirmar="¿Anular la venta N° <%= v.id %> de <%= precioCaja(v.total) %>? El stock vuelve a cargarse y sale del total de la caja.">
+                      <button type="submit" class="pos-btn pos-btn--accion pos-btn--rojo" title="Anular venta">Anular</button>
+                    </form>
+                  <% } %>
+                </div>
+              </td>
+              <td><%= hora(v.fecha) %></td>
+              <td><b><%= v.id %></b></td>
+              <td><%= formaPago(v) %><%= v.estado === 'anulada' ? ' · ANULADA' : '' %></td>
+              <td><%= v.comprobante === 'factura' ? 'Factura' : 'Recibo' %></td>
+              <td class="num"><b><%= precioCaja(v.total) %></b></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!ventas.length) { %><p class="pos-vacio">Todavía no hay ventas en este turno.</p><% } %>
+    </div>
+    <footer class="pos-pie">
+      <span id="posVentasInfo"><%= ventas.length %> <%= ventas.length === 1 ? 'venta' : 'ventas' %></span>
+      <div class="pos-pie__btns">
+        <button type="button" class="pos-btn pos-btn--gris" id="posVAnterior">◀ Anterior</button>
+        <button type="button" class="pos-btn pos-btn--gris" id="posVSiguiente">Siguiente ▶</button>
+      </div>
+    </footer>
+  </section>
+
+  <aside class="pos-caja__lado">
+    <section class="pos-panel">
+      <header class="pos-panel__cab"><h2>Ventas del día</h2><span class="pos-etiqueta-roja"><%= precioCaja(resumen.totalVendido) %></span></header>
+      <table class="pos-tabla pos-tabla--chica">
+        <thead><tr><th>Forma de pago</th><th class="num">Subtotal</th></tr></thead>
+        <tbody>
+          <% resumen.medios.forEach(m => { %><tr><td><%= m.nombre %> <small>(<%= m.ventas %>)</small></td><td class="num"><%= precioCaja(m.total) %></td></tr><% }) %>
+        </tbody>
+      </table>
+    </section>
+    <section class="pos-panel">
+      <header class="pos-panel__cab"><h2>Saldo de caja</h2><span class="pos-etiqueta-roja"><%= precioCaja(resumen.efectivoEnCaja) %></span></header>
+      <table class="pos-tabla pos-tabla--chica">
+        <thead><tr><th>Concepto</th><th class="num">Subtotal</th></tr></thead>
+        <tbody>
+          <tr><td>Saldo inicial</td><td class="num"><%= precioCaja(resumen.montoInicial) %></td></tr>
+          <tr><td>Entradas</td><td class="num">+<%= precioCaja(resumen.ingresos) %></td></tr>
+          <tr><td>Salidas</td><td class="num">−<%= precioCaja(resumen.retiros) %></td></tr>
+          <tr><td>Ventas de contado</td><td class="num">+<%= precioCaja(resumen.efectivoVentas) %></td></tr>
+        </tbody>
+      </table>
+      <% if (resumen.movimientos.length) { %>
+        <details class="pos-movs">
+          <summary>Ver entradas y salidas (<%= resumen.movimientos.length %>)</summary>
+          <ul><% resumen.movimientos.forEach(m => { %><li><span><%= hora(m.fecha) %> · <%= m.motivo %></span><b class="<%= m.tipo === 'retiro' ? 'pos-neg' : '' %>"><%= m.tipo === 'ingreso' ? '+' : '−' %><%= precioCaja(m.monto) %></b></li><% }) %></ul>
+        </details>
+      <% } %>
+      <a href="/caja/cerrar" class="pos-btn pos-btn--oscuro pos-btn--ancho">Cerrar caja</a>
+    </section>
+  </aside>
+</main>
+
+<%# ───── Ver venta ───── %>
+<dialog class="pos-modal" id="posVerModal" aria-labelledby="posVerTitulo">
+  <div class="pos-modal__cab"><h2 id="posVerTitulo">Venta</h2><span class="pos-etiqueta-roja" id="posVerEtiqueta"></span></div>
+  <div class="pos-modal__cuerpo">
+    <p class="pos-ayuda" id="posVerDatos"></p>
+    <table class="pos-tabla pos-tabla--chica">
+      <thead><tr><th>Artículo</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Subtotal</th></tr></thead>
+      <tbody id="posVerItems"></tbody>
+    </table>
+    <dl class="pos-cuenta" id="posVerCuenta"></dl>
+  </div>
+  <div class="pos-modal__pie">
+    <button type="button" class="pos-btn pos-btn--gris" data-cerrar>Cerrar</button>
+    <a href="#" class="pos-btn" id="posVerTicket" target="_blank" rel="noopener">Imprimir ticket</a>
+  </div>
+</dialog>
+
+<%# ───── Editar venta (forma de pago y comprobante) ───── %>
+<dialog class="pos-modal pos-modal--cobro" id="posEditarModal" aria-labelledby="posEditarTitulo">
+  <div class="pos-modal__cab"><h2 id="posEditarTitulo">Editar venta</h2><span class="pos-etiqueta-roja" id="posEditarEtiqueta"></span></div>
+  <div class="pos-modal__cuerpo pos-cobro">
+    <fieldset class="pos-grupo">
+      <legend>Forma de pago</legend>
+      <div class="pos-opciones pos-opciones--medios">
+        <% Object.entries(medios).forEach(([clave, nombre]) => { %>
+          <label class="pos-opcion"><input type="radio" name="posEdMedio" value="<%= clave %>"><span><%= nombre %></span></label>
+        <% }) %>
+      </div>
+    </fieldset>
+    <div class="pos-fila" id="posEdCredito" hidden>
+      <label class="pos-campo"><span>Tarjeta</span><select id="posEdTarjeta" class="pos-input"></select></label>
+      <label class="pos-campo"><span>Cuotas</span><select id="posEdCuotas" class="pos-input"></select></label>
+    </div>
+    <div class="pos-fila" id="posEdEfectivo">
+      <label class="pos-campo"><span>Paga con</span><span class="pos-plata"><b>$</b><input type="number" id="posEdPagaCon" class="pos-input" min="0" step="any" inputmode="decimal" placeholder="Justo"></span></label>
+      <div class="pos-vuelto"><span>Vuelto</span><b id="posEdVuelto">$0</b></div>
+    </div>
+    <fieldset class="pos-grupo pos-grupo--en-linea">
+      <legend>Comprobante</legend>
+      <div class="pos-opciones">
+        <label class="pos-opcion"><input type="radio" name="posEdComprobante" value="recibo"><span>Recibo</span></label>
+        <label class="pos-opcion"><input type="radio" name="posEdComprobante" value="factura"><span>Factura</span></label>
+      </div>
+    </fieldset>
+    <p class="pos-ayuda">Los productos y el descuento no cambian. Para corregir productos, anulá la venta y volvé a cobrarla.</p>
+    <dl class="pos-cuenta">
+      <div id="posEdRecFila" hidden><dt>Recargo <span id="posEdRecTxt"></span></dt><dd id="posEdRec">+$0</dd></div>
+      <div class="pos-cuenta__total"><dt>Total</dt><dd id="posEdTotal">$0</dd></div>
+    </dl>
+    <p class="pos-error" id="posEditarError" role="alert" hidden></p>
+  </div>
+  <div class="pos-modal__pie">
+    <button type="button" class="pos-btn pos-btn--gris" data-cerrar>Cerrar</button>
+    <button type="button" class="pos-btn pos-btn--verde" id="posEditarGuardar">GUARDAR</button>
+  </div>
+</dialog>
+
+<%# ───── Entrada / salida de efectivo ───── %>
+<dialog class="pos-modal pos-modal--chico" id="posMovModal" aria-labelledby="posMovTitulo">
+  <form action="/caja/movimiento" method="POST">
+    <div class="pos-modal__cab"><h2 id="posMovTitulo">Salida de efectivo</h2></div>
+    <div class="pos-modal__cuerpo">
+      <input type="hidden" name="tipo" id="posMovTipo" value="retiro">
+      <label class="pos-campo"><span>Monto</span><span class="pos-plata"><b>$</b><input type="number" name="monto" class="pos-input" min="1" step="any" inputmode="decimal" required></span></label>
+      <label class="pos-campo"><span>Motivo</span><input type="text" name="motivo" class="pos-input" maxlength="120" required placeholder="Ej: pago a proveedor, cambio, Uber"></label>
+    </div>
+    <div class="pos-modal__pie">
+      <button type="button" class="pos-btn pos-btn--gris" data-cerrar>Cerrar</button>
+      <button type="submit" class="pos-btn pos-btn--verde">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<%# ───── Estadísticas del turno ───── %>
+<dialog class="pos-modal" id="posEstadModal" aria-labelledby="posEstadTitulo">
+  <div class="pos-modal__cab"><h2 id="posEstadTitulo">Estadísticas del turno</h2></div>
+  <div class="pos-modal__cuerpo">
+    <div class="pos-estad">
+      <div><span>Vendido</span><b><%= precioCaja(e.total) %></b></div>
+      <div><span>Ventas</span><b><%= e.ventas %></b></div>
+      <div><span>Unidades</span><b><%= e.unidades %></b></div>
+      <div><span>Ticket promedio</span><b><%= precioCaja(e.ticketPromedio) %></b></div>
+      <div><span>Por mayor</span><b><%= e.mayoristas %></b></div>
+      <div><span>Descuentos</span><b><%= precioCaja(e.descuentos) %></b></div>
+      <div><span>Recargos tarjeta</span><b><%= precioCaja(e.recargos) %></b></div>
+      <div><span>Recibos / Facturas</span><b><%= e.recibos %> / <%= e.facturas %></b></div>
+    </div>
+    <div class="pos-estad__dos">
+      <div>
+        <h3>Lo más vendido</h3>
+        <% if (!e.top.length) { %><p class="pos-ayuda">Todavía no hay ventas.</p><% } %>
+        <ol class="pos-top5"><% e.top.forEach(p => { %><li><span><%= p.nombre %><%= p.generico ? ' (genérico)' : '' %></span><b><%= p.unidades %> u.</b></li><% }) %></ol>
+      </div>
+      <div>
+        <h3>Ventas por hora</h3>
+        <ul class="pos-horas"><% e.horas.forEach(h => { %><li><span><%= String(h.hora).padStart(2, '0') %>:00</span><i style="width: <%= Math.max(4, (h.total / maxHora) * 100) %>%"></i><b><%= h.ventas %></b></li><% }) %></ul>
+      </div>
+    </div>
+  </div>
+  <div class="pos-modal__pie"><button type="button" class="pos-btn pos-btn--gris" data-cerrar>Cerrar</button></div>
+</dialog>
+
+<script type="application/json" id="posVentasDatos"><%- JSON.stringify(ventas.map(v => ({ id: v.id, estado: v.estado, fecha: v.fecha, medioPago: v.medioPago, medio: v.medio, tarjeta: v.tarjeta, cuotas: v.cuotas, recargoPct: v.recargoPct, recargo: v.recargo, descuentoPct: v.descuentoPct, descuento: v.descuento, subtotal: v.subtotal, total: v.total, pagaCon: v.pagaCon, vuelto: v.vuelto, comprobante: v.comprobante, mayorista: v.mayorista, editadaEn: v.editadaEn, items: v.items.map(i => ({ nombre: i.nombre, cantidad: i.cantidad, precio: i.precio, subtotal: i.subtotal, generico: i.generico })) }))).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="posTarjetas"><%- JSON.stringify(tarjetas).replace(/</g, '\\u003c') %></script>
+<%- include('../partials/caja-fin') %>

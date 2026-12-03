@@ -1,37 +1,29 @@
 <%- include('../partials/head') %>
-<div class="cj">
-  <%- include('../partials/caja-barra', { seccionCaja: 'historial' }) %>
-  <main class="cj-centro">
-    <article class="cj-tarjeta cj-cierre">
-      <header class="cj-cierre__cab">
-        <div>
-          <h1>Caja #<%= caja.id %></h1>
-          <p class="cj-apagado"><%= caja.empleado %> · <%= formatoFecha(caja.abiertaEn, true) %><%= caja.cerradaEn ? ' → ' + formatoFecha(caja.cerradaEn, true) : '' %></p>
-        </div>
-        <span class="cj-estado cj-estado--<%= caja.estado %>"><%= caja.estado === 'abierta' ? 'Abierta' : 'Cerrada' %></span>
-      </header>
-
-      <dl class="cj-resumen">
-        <div><dt>Efectivo inicial</dt><dd><%= precioCaja(resumen.montoInicial) %></dd></div>
-        <% resumen.medios.forEach(m => { %><div><dt><%= m.nombre %> (<%= m.ventas %>)</dt><dd><%= precioCaja(m.total) %></dd></div><% }) %>
-        <div><dt>Ingresos / retiros</dt><dd>+<%= precioCaja(resumen.ingresos) %> / −<%= precioCaja(resumen.retiros) %></dd></div>
-        <div class="cj-resumen__total"><dt>Total vendido</dt><dd><%= precioCaja(resumen.totalVendido) %></dd></div>
-        <% if (caja.estado === 'cerrada') { %>
-          <div><dt>Efectivo esperado</dt><dd><%= precioCaja(caja.efectivoEsperado) %></dd></div>
-          <div><dt>Efectivo contado</dt><dd><%= precioCaja(caja.efectivoContado) %></dd></div>
-          <div class="cj-resumen__total <%= caja.diferencia < 0 ? 'cj-neg' : caja.diferencia > 0 ? 'cj-pos-txt' : '' %>"><dt>Diferencia</dt><dd><%= caja.diferencia === 0 ? 'Sin diferencia' : (caja.diferencia > 0 ? 'Sobran ' : 'Faltan ') + precioCaja(Math.abs(caja.diferencia)) %></dd></div>
-          <% if (caja.notaCierre) { %><div><dt>Nota</dt><dd><%= caja.notaCierre %></dd></div><% } %>
-        <% } %>
-      </dl>
-      <p class="cj-apagado"><%= resumen.ventas %> ventas · <%= resumen.unidades %> unidades<%= resumen.anuladas ? ' · ' + resumen.anuladas + ' anuladas' : '' %></p>
-
-      <div class="cj-dialogo__pie cj-no-imprimir">
-        <a href="/caja" class="cj-btn cj-btn--linea">Volver a la caja</a>
-        <button type="button" class="cj-btn" data-imprimir>Imprimir</button>
+<%- include('../partials/caja-inicio') %>
+<main class="pos-centro">
+  <article class="pos-panel pos-form">
+    <header class="pos-panel__cab"><h2>Caja #<%= caja.id %> · <%= caja.estado === 'abierta' ? 'Abierta' : 'Cerrada' %></h2><span class="pos-etiqueta-roja"><%= precioCaja(resumen.totalVendido) %></span></header>
+    <div class="pos-panel__cuerpo">
+      <p class="pos-ayuda"><%= caja.empleado %> · <%= formatoFecha(caja.abiertaEn, true) %><%= caja.cerradaEn ? ' → ' + formatoFecha(caja.cerradaEn, true) : '' %> · <%= resumen.ventas %> ventas · <%= resumen.unidades %> unidades<%= resumen.anuladas ? ' · ' + resumen.anuladas + ' anuladas' : '' %></p>
+      <table class="pos-tabla pos-tabla--chica">
+        <thead><tr><th>Concepto</th><th class="num">Importe</th></tr></thead>
+        <tbody>
+          <tr><td>Saldo inicial</td><td class="num"><%= precioCaja(resumen.montoInicial) %></td></tr>
+          <% resumen.medios.forEach(m => { %><tr><td><%= m.nombre %> (<%= m.ventas %>)</td><td class="num"><%= precioCaja(m.total) %></td></tr><% }) %>
+          <tr><td>Entradas / salidas</td><td class="num">+<%= precioCaja(resumen.ingresos) %> / −<%= precioCaja(resumen.retiros) %></td></tr>
+          <% if (caja.estado === 'cerrada') { %>
+            <tr><td>Efectivo esperado</td><td class="num"><%= precioCaja(caja.efectivoEsperado) %></td></tr>
+            <tr><td>Efectivo contado</td><td class="num"><%= precioCaja(caja.efectivoContado) %></td></tr>
+            <tr class="pos-fila-total <%= caja.diferencia < 0 ? 'pos-neg' : '' %>"><td>Diferencia</td><td class="num"><%= caja.diferencia === 0 ? 'Sin diferencia' : (caja.diferencia > 0 ? 'Sobran ' : 'Faltan ') + precioCaja(Math.abs(caja.diferencia)) %></td></tr>
+            <% if (caja.notaCierre) { %><tr><td>Nota</td><td class="num"><%= caja.notaCierre %></td></tr><% } %>
+          <% } %>
+        </tbody>
+      </table>
+      <div class="pos-form__pie pos-no-imprimir">
+        <a href="/caja" class="pos-btn pos-btn--gris">Volver a la caja</a>
+        <button type="button" class="pos-btn" data-imprimir>Imprimir</button>
       </div>
-    </article>
-  </main>
-</div>
-<script src="/js/caja.js"></script>
-</body>
-</html>
+    </div>
+  </article>
+</main>
+<%- include('../partials/caja-fin') %>

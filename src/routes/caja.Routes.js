@@ -9,6 +9,13 @@ router.use(soloCaja);
 router.get("/", c.inicio);
 router.post("/abrir", c.abrir);
 router.get("/buscar", c.buscar);
+router.get("/articulos", c.articulos);
+router.get("/ventas", c.ventas);
+router.post("/ventas/:id/editar", c.editar);
+// Lector de códigos con la cámara (librería ZXing, servida desde node_modules)
+router.get("/zxing.js", (req, res) =>
+  res.sendFile(require.resolve("@zxing/library/umd/index.min.js"), { maxAge: "30d" })
+);
 router.post("/codigo", c.vincularCodigo);
 router.post("/venta", c.cobrar);
 router.post("/ventas/:id/anular", c.anular);

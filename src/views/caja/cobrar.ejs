@@ -1,150 +1,180 @@
 <%- include('../partials/head') %>
-<div class="cj" data-mayorista-desde="<%= mayoristaDesde %>">
-  <%- include('../partials/caja-barra') %>
+<%- include('../partials/caja-inicio') %>
+<main class="pos-vender" id="posVender" data-mayorista-desde="<%= mayoristaDesde %>">
 
-  <main class="cj-pos">
-    <%# ───── Venta en curso ───── %>
-    <section class="cj-venta" aria-label="Venta en curso">
-      <form class="cj-scan" id="cjEscaner" autocomplete="off">
-        <span class="cj-scan__ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span>
-        <label for="cjCodigo" class="sr-only">Código de barras o nombre del producto</label>
-        <input id="cjCodigo" name="codigo" type="text" autofocus spellcheck="false" placeholder="Escaneá el producto o escribí su nombre / número" aria-describedby="cjAyuda" aria-controls="cjSugerencias">
-        <button type="submit" class="cj-btn">Agregar</button>
-      </form>
-      <p class="cj-ayuda" id="cjAyuda">Lector o teclado + <kbd>Enter</kbd>. Para varias unidades: <kbd>3*</kbd> antes del código. <kbd>F2</kbd> cobra · <kbd>Esc</kbd> limpia.</p>
-      <div class="cj-sug" id="cjSugerencias" hidden></div>
-
-      <div class="cj-lista">
-        <div class="cj-lista__cab"><span>Producto</span><span>Precio</span><span>Cant.</span><span>Subtotal</span><span></span></div>
-        <ul id="cjItems" aria-live="polite"></ul>
-        <div class="cj-vacio" id="cjVacio">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>
-          <p>Escaneá el primer producto para empezar la venta</p>
-        </div>
-      </div>
-    </section>
-
-    <%# ───── Cobro ───── %>
-    <aside class="cj-cobro" aria-label="Cobro">
-      <div class="cj-total">
-        <span>Total a cobrar</span>
-        <b id="cjTotal">$0</b>
-        <small id="cjDetalle">0 unidades</small>
-        <p class="cj-mayor" id="cjMayor" hidden>Precio por mayor aplicado · ahorro <strong id="cjAhorro">$0</strong></p>
-        <p class="cj-falta" id="cjFalta" hidden></p>
-      </div>
-
-      <fieldset class="cj-medios">
-        <legend>Medio de pago</legend>
-        <% Object.entries(medios).forEach(([clave, nombre], i) => { %>
-          <label class="cj-medio"><input type="radio" name="medioPago" value="<%= clave %>" <%= i === 0 ? 'checked' : '' %>><span><%= nombre %></span></label>
-        <% }) %>
-      </fieldset>
-
-      <div class="cj-efectivo" id="cjEfectivo">
-        <label class="cj-campo">
-          <span>Paga con</span>
-          <span class="cj-plata"><b>$</b><input type="number" id="cjPagaCon" min="0" step="any" inputmode="decimal" placeholder="Justo"></span>
-        </label>
-        <div class="cj-billetes" id="cjBilletes">
-          <button type="button" data-paga="justo">Justo</button>
-          <% [1000, 2000, 5000, 10000, 20000].forEach(b => { %><button type="button" data-paga="<%= b %>">$<%= b.toLocaleString('es-AR') %></button><% }) %>
-        </div>
-        <p class="cj-vuelto">Vuelto <b id="cjVuelto">$0</b></p>
-      </div>
-
-      <button type="button" class="cj-btn cj-btn--cobrar" id="cjCobrar" disabled>Cobrar <kbd>F2</kbd></button>
-      <button type="button" class="cj-btn cj-btn--linea" id="cjVaciar" disabled>Cancelar venta</button>
-    </aside>
-  </main>
-
-  <%# ───── Mi caja ───── %>
-  <section class="cj-micaja" aria-labelledby="cjMiCaja">
-    <header class="cj-micaja__cab">
-      <div>
-        <h2 id="cjMiCaja">Mi caja <small>#<%= caja.id %></small></h2>
-        <p class="cj-apagado">Abierta el <%= formatoFecha(caja.abiertaEn, true) %></p>
-      </div>
-      <div class="cj-micaja__acciones">
-        <button type="button" class="cj-btn cj-btn--linea" data-mov="ingreso">+ Ingreso</button>
-        <button type="button" class="cj-btn cj-btn--linea" data-mov="retiro">− Retiro</button>
-        <a href="/caja/cerrar" class="cj-btn cj-btn--oscuro">Cerrar caja</a>
+  <%# ───── Artículos ───── %>
+  <section class="pos-panel pos-art" aria-labelledby="posArtTitulo">
+    <header class="pos-panel__cab">
+      <h2 id="posArtTitulo">Artículos</h2>
+      <div class="pos-precios" role="radiogroup" aria-label="Lista de precios">
+        <label><input type="radio" name="posModo" value="venta" checked><span>Precio de venta</span></label>
+        <label><input type="radio" name="posModo" value="credito"><span>Precio crédito</span></label>
+        <label><input type="radio" name="posModo" value="mayor"><span>Por mayor</span></label>
       </div>
     </header>
 
-    <div class="cj-kpis">
-      <div class="cj-kpi cj-kpi--destacado"><span>Efectivo en caja</span><b><%= precioCaja(resumen.efectivoEnCaja) %></b><small>Inicial <%= precioCaja(resumen.montoInicial) %> + ventas <%= precioCaja(resumen.efectivoVentas) %><%= resumen.ingresos ? ' + ingresos ' + precioCaja(resumen.ingresos) : '' %><%= resumen.retiros ? ' − retiros ' + precioCaja(resumen.retiros) : '' %></small></div>
-      <div class="cj-kpi"><span>Total vendido</span><b><%= precioCaja(resumen.totalVendido) %></b><small><%= resumen.ventas %> <%= resumen.ventas === 1 ? 'venta' : 'ventas' %> · <%= resumen.unidades %> unidades<%= resumen.anuladas ? ' · ' + resumen.anuladas + ' anulada' + (resumen.anuladas > 1 ? 's' : '') : '' %></small></div>
-      <% resumen.medios.filter(m => m.clave !== 'efectivo').forEach(m => { %>
-        <div class="cj-kpi cj-kpi--chico"><span><%= m.nombre %></span><b><%= precioCaja(m.total) %></b><small><%= m.ventas %> <%= m.ventas === 1 ? 'venta' : 'ventas' %></small></div>
-      <% }) %>
+    <div class="pos-ok" id="posOk" role="status" hidden></div>
+
+    <form class="pos-buscar" id="posBuscarForm" autocomplete="off">
+      <label for="posBuscar" class="sr-only">Código de barras o nombre del artículo</label>
+      <input id="posBuscar" class="pos-input pos-input--buscar" type="text" autofocus spellcheck="false"
+             placeholder="Escribí o escaneá el código y apretá Enter">
+      <button type="button" class="pos-btn pos-btn--gris pos-btn--icono" id="posCamara" title="Escanear con la cámara">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <span>Cámara</span>
+      </button>
+      <button type="button" class="pos-btn" id="posGenerico" title="Artículo que no está cargado">+ Genérico</button>
+      <button type="button" class="pos-btn pos-btn--gris" id="posLimpiar">Limpiar</button>
+    </form>
+
+    <%# Producto escaneado: se muestra y recién se agrega con el botón %>
+    <div class="pos-encontrado" id="posEncontrado" hidden>
+      <div class="pos-encontrado__foto"><img id="posEncFoto" alt=""></div>
+      <div class="pos-encontrado__datos">
+        <b id="posEncNombre"></b>
+        <span><span id="posEncCodigo"></span> · Stock <b id="posEncStock"></b></span>
+        <span class="pos-encontrado__precio" id="posEncPrecio"></span>
+      </div>
+      <div class="pos-cant" aria-label="Cantidad">
+        <button type="button" class="pos-btn pos-btn--gris" data-enc="menos" aria-label="Una menos">−</button>
+        <input type="number" id="posEncCant" class="pos-input" value="1" min="1" max="999" inputmode="numeric" aria-label="Cantidad">
+        <button type="button" class="pos-btn pos-btn--gris" data-enc="mas" aria-label="Una más">+</button>
+      </div>
+      <div class="pos-encontrado__acc">
+        <button type="button" class="pos-btn pos-btn--verde" id="posEncAgregar">Agregar <kbd>Enter</kbd></button>
+        <button type="button" class="pos-btn pos-btn--gris" id="posEncCancelar">Cancelar</button>
+      </div>
     </div>
 
-    <div class="cj-columnas">
-      <div>
-        <h3>Últimas ventas</h3>
-        <% if (!ventas.length) { %><p class="cj-apagado">Todavía no cobraste nada en este turno.</p><% } %>
-        <ul class="cj-ventas">
-          <% ventas.forEach(v => { %>
-            <li class="<%= v.estado === 'anulada' ? 'anulada' : '' %>">
-              <div class="cj-ventas__dato">
-                <b>#<%= v.id %> · <%= precioCaja(v.total) %></b>
-                <small><%= new Date(v.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) %> · <%= v.medio %> · <%= v.unidades %> un.<%= v.mayorista ? ' · x mayor' : '' %><%= v.estado === 'anulada' ? ' · ANULADA' : '' %></small>
-                <small class="cj-ventas__items"><%= v.items.map(i => i.cantidad + '× ' + i.nombre).join(' · ') %></small>
-              </div>
-              <div class="cj-ventas__acc">
-                <a href="/caja/ventas/<%= v.id %>/ticket?imprimir=1" target="_blank" rel="noopener" class="cj-link">Ticket</a>
-                <% if (v.estado === 'completada') { %>
-                  <form action="/caja/ventas/<%= v.id %>/anular" method="POST" data-confirmar="¿Anular la venta #<%= v.id %> de <%= precioCaja(v.total) %>? Se devuelve el stock y sale del total de la caja.">
-                    <button type="submit" class="cj-link cj-link--peligro">Anular</button>
-                  </form>
-                <% } %>
-              </div>
-            </li>
-          <% }) %>
-        </ul>
+    <%# Código que no está cargado en ningún producto %>
+    <div class="pos-nocodigo" id="posNoCodigo" hidden>
+      <p>El código <b id="posNoCodigoTxt"></b> no está cargado. Buscá el producto por nombre y tocá <b>Asignar</b> para guardarle este código.</p>
+      <button type="button" class="pos-btn pos-btn--gris" id="posNoCodigoCancelar">Cancelar</button>
+    </div>
+
+    <div class="pos-tabla-env" id="posTablaEnv">
+      <table class="pos-tabla pos-tabla--art">
+        <thead><tr><th class="pos-col-acc">Agregar</th><th>Descripción</th><th class="num">Stock</th><th class="num">Precio</th></tr></thead>
+        <tbody id="posArticulos"></tbody>
+      </table>
+      <p class="pos-vacio" id="posArtVacio" hidden>No hay artículos con ese nombre o código.</p>
+    </div>
+
+    <footer class="pos-pie">
+      <span id="posPagInfo">Cargando…</span>
+      <div class="pos-pie__btns">
+        <button type="button" class="pos-btn pos-btn--gris" id="posAnterior">◀ Anterior</button>
+        <button type="button" class="pos-btn pos-btn--gris" id="posSiguiente">Siguiente ▶</button>
       </div>
-      <div>
-        <h3>Ingresos y retiros</h3>
-        <% if (!resumen.movimientos.length) { %><p class="cj-apagado">Sin movimientos. Usá “Retiro” si sacás efectivo (pago a un proveedor, etc.).</p><% } %>
-        <ul class="cj-movs">
-          <% resumen.movimientos.forEach(m => { %>
-            <li><span class="cj-mov cj-mov--<%= m.tipo %>"><%= m.tipo === 'ingreso' ? '+' : '−' %><%= precioCaja(m.monto) %></span><span><%= m.motivo %></span><small><%= new Date(m.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) %></small></li>
-          <% }) %>
-        </ul>
-      </div>
+    </footer>
+  </section>
+
+  <%# ───── Carrito ───── %>
+  <section class="pos-panel pos-carrito" aria-labelledby="posCarritoTitulo">
+    <header class="pos-panel__cab">
+      <h2 id="posCarritoTitulo">Carrito</h2>
+      <span id="posUnidades">0 unidades</span>
+    </header>
+    <div class="pos-items">
+      <ul id="posItems" aria-live="polite"></ul>
+      <p class="pos-vacio" id="posCarritoVacio">El carrito está vacío.<br>Escaneá un producto o tocá el botón + de un artículo.</p>
+    </div>
+    <button type="button" class="pos-sugerencia" id="posSugMayor" hidden></button>
+    <div class="pos-total">
+      <span>Total a cobrar <small id="posModoTxt">Precio de venta</small></span>
+      <b id="posTotal">$0</b>
+    </div>
+    <div class="pos-acciones">
+      <button type="button" class="pos-btn pos-btn--gris" id="posVaciar" disabled>Vaciar</button>
+      <button type="button" class="pos-btn pos-btn--verde pos-btn--cobrar" id="posCobrar" disabled>COBRAR <kbd>F2</kbd></button>
     </div>
   </section>
-</div>
+</main>
 
-<%# Ingreso / retiro de efectivo %>
-<dialog class="cj-dialogo" id="cjDialogoMov">
-  <form action="/caja/movimiento" method="POST" class="cj-dialogo__caja">
-    <h2 id="cjMovTitulo">Retiro de efectivo</h2>
-    <input type="hidden" name="tipo" id="cjMovTipo" value="retiro">
-    <label class="cj-campo"><span>Monto</span><span class="cj-plata"><b>$</b><input type="number" name="monto" min="1" step="any" inputmode="decimal" required></span></label>
-    <label class="cj-campo"><span>Motivo</span><input type="text" name="motivo" maxlength="120" required placeholder="Ej: pago a proveedor, cambio"></label>
-    <div class="cj-dialogo__pie">
-      <button type="button" class="cj-btn cj-btn--linea" data-cerrar-dialogo>Cancelar</button>
-      <button type="submit" class="cj-btn">Guardar</button>
+<%# ───── Confirmar venta (cobro) ───── %>
+<dialog class="pos-modal pos-modal--cobro" id="posCobro" aria-labelledby="posCobroTitulo">
+  <div class="pos-modal__cab">
+    <h2 id="posCobroTitulo">Confirmar venta</h2>
+    <span class="pos-etiqueta-roja" id="posCobroEtiqueta"></span>
+  </div>
+  <div class="pos-modal__cuerpo pos-cobro">
+    <fieldset class="pos-grupo">
+      <legend>Forma de pago</legend>
+      <div class="pos-opciones pos-opciones--medios">
+        <% Object.entries(medios).forEach(([clave, nombre], i) => { %>
+          <label class="pos-opcion"><input type="radio" name="posMedio" value="<%= clave %>" <%= i === 0 ? 'checked' : '' %>><span><%= nombre %></span></label>
+        <% }) %>
+      </div>
+    </fieldset>
+
+    <div class="pos-fila pos-credito" id="posCredito" hidden>
+      <label class="pos-campo"><span>Tarjeta</span>
+        <select id="posTarjeta" class="pos-input"></select></label>
+      <label class="pos-campo"><span>Cuotas</span>
+        <select id="posCuotas" class="pos-input"></select></label>
+    </div>
+    <% if (!tarjetas.length) { %><p class="pos-alerta" id="posSinTarjetas" hidden>No hay tarjetas cargadas. Pedile al administrador que las cargue en Panel → Cajas → Tarjetas y cuotas.</p><% } %>
+
+    <div class="pos-fila pos-efectivo" id="posEfectivo">
+      <label class="pos-campo"><span>Paga con</span>
+        <span class="pos-plata"><b>$</b><input type="number" id="posPagaCon" class="pos-input" min="0" step="any" inputmode="decimal" placeholder="Justo"></span></label>
+      <div class="pos-vuelto"><span>Vuelto</span><b id="posVuelto">$0</b></div>
+    </div>
+
+    <div class="pos-fila">
+      <label class="pos-campo pos-campo--chico"><span>Descuento %</span>
+        <input type="number" id="posDescuento" class="pos-input" min="0" max="100" step="any" inputmode="decimal" value="0"></label>
+      <fieldset class="pos-grupo pos-grupo--en-linea">
+        <legend>Comprobante</legend>
+        <div class="pos-opciones">
+          <label class="pos-opcion"><input type="radio" name="posComprobante" value="recibo" checked><span>Recibo</span></label>
+          <label class="pos-opcion"><input type="radio" name="posComprobante" value="factura"><span>Factura</span></label>
+        </div>
+      </fieldset>
+    </div>
+
+    <dl class="pos-cuenta">
+      <div><dt>Subtotal</dt><dd id="posCSub">$0</dd></div>
+      <div id="posCDescFila" hidden><dt>Descuento</dt><dd id="posCDesc">−$0</dd></div>
+      <div id="posCRecFila" hidden><dt>Recargo <span id="posCRecTxt"></span></dt><dd id="posCRec">+$0</dd></div>
+      <div class="pos-cuenta__total"><dt>Total</dt><dd id="posCTotal">$0</dd></div>
+    </dl>
+    <p class="pos-error" id="posCobroError" role="alert" hidden></p>
+  </div>
+  <div class="pos-modal__pie">
+    <button type="button" class="pos-btn pos-btn--gris" data-cerrar>Cerrar <kbd>Esc</kbd></button>
+    <button type="button" class="pos-btn pos-btn--verde pos-btn--cobrar" id="posConfirmarVenta">CONFIRMAR <kbd>F2</kbd></button>
+  </div>
+</dialog>
+
+<%# ───── Artículo genérico ───── %>
+<dialog class="pos-modal pos-modal--chico" id="posGenericoModal" aria-labelledby="posGenTitulo">
+  <form id="posGenericoForm">
+    <div class="pos-modal__cab"><h2 id="posGenTitulo">Artículo genérico</h2></div>
+    <div class="pos-modal__cuerpo">
+      <p class="pos-ayuda">Para cobrar algo que no está cargado en el sistema.</p>
+      <label class="pos-campo"><span>Nombre</span><input type="text" id="posGenNombre" class="pos-input" maxlength="150" required placeholder="Ej: Funda de celular"></label>
+      <div class="pos-fila">
+        <label class="pos-campo pos-campo--chico"><span>Cantidad</span><input type="number" id="posGenCant" class="pos-input" min="1" max="999" value="1" required inputmode="numeric"></label>
+        <label class="pos-campo"><span>Precio unitario</span><span class="pos-plata"><b>$</b><input type="number" id="posGenPrecio" class="pos-input" min="1" step="any" required inputmode="decimal"></span></label>
+      </div>
+    </div>
+    <div class="pos-modal__pie">
+      <button type="button" class="pos-btn pos-btn--gris" data-cerrar>Cerrar</button>
+      <button type="submit" class="pos-btn pos-btn--verde">Agregar al carrito</button>
     </div>
   </form>
 </dialog>
 
-<%# Venta cobrada %>
-<dialog class="cj-dialogo" id="cjDialogoOk">
-  <div class="cj-dialogo__caja cj-ok">
-    <span class="cj-ok__ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
-    <h2>Venta <span id="cjOkNumero"></span> cobrada</h2>
-    <p class="cj-ok__total" id="cjOkTotal"></p>
-    <p class="cj-ok__vuelto" id="cjOkVuelto" hidden>Vuelto <b></b></p>
-    <div class="cj-dialogo__pie">
-      <a href="#" class="cj-btn cj-btn--linea" id="cjOkTicket" target="_blank" rel="noopener">Imprimir ticket</a>
-      <button type="button" class="cj-btn" id="cjOkSeguir">Nueva venta <kbd>Enter</kbd></button>
-    </div>
+<%# ───── Cámara ───── %>
+<dialog class="pos-modal" id="posCamaraModal" aria-labelledby="posCamTitulo">
+  <div class="pos-modal__cab"><h2 id="posCamTitulo">Escanear con la cámara</h2></div>
+  <div class="pos-modal__cuerpo">
+    <div class="pos-video"><video id="posVideo" playsinline muted></video><span class="pos-video__linea" aria-hidden="true"></span></div>
+    <p class="pos-ayuda" id="posCamEstado">Apuntá al código de barras del producto.</p>
   </div>
+  <div class="pos-modal__pie"><button type="button" class="pos-btn pos-btn--gris" data-cerrar>Cerrar</button></div>
 </dialog>
 
-<script src="/js/caja.js"></script>
-</body>
-</html>
+<script type="application/json" id="posTarjetas"><%- JSON.stringify(tarjetas).replace(/</g, '\\u003c') %></script>
+<%- include('../partials/caja-fin') %>

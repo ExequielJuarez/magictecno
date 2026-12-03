@@ -1,0 +1,40 @@
+<%- include('../partials/head') %>
+<%- include('../partials/admin-inicio') %>
+<% const CUOTAS = Array.from({ length: 12 }, (_, i) => i + 1); %>
+<div class="adm-cab">
+  <div><p class="etiqueta-seccion"><a href="/admin/cajas" class="enlace">Cajas</a></p><h1 class="adm-titulo titulo">Tarjetas y cuotas</h1></div>
+</div>
+<p class="apagado ac-intro">El recargo es el porcentaje que se suma al total cuando el cliente paga con esa tarjeta en esa cantidad de cuotas (0 = sin recargo). Dejá vacía una cuota para no ofrecerla. Los cambios se usan desde la próxima venta.</p>
+
+<% tarjetas.forEach(t => { %>
+  <form class="panel ac-tarjeta <%= t.activa ? '' : 'ac-tarjeta--off' %>" method="POST" action="/admin/tarjetas/<%= t.id %>">
+    <div class="ac-tarjeta__cab">
+      <label class="campo"><span class="campo__label">Tarjeta</span><input type="text" name="nombre" value="<%= t.nombre %>" maxlength="60" required></label>
+      <label class="ac-check"><input type="checkbox" name="activa" value="1" <%= t.activa ? 'checked' : '' %>> Se puede usar en la caja</label>
+      <div class="ac-tarjeta__acc">
+        <button class="btn btn--volt btn--chico">Guardar</button>
+        <button class="btn btn--chico" formaction="/admin/tarjetas/<%= t.id %>/borrar" formnovalidate onclick="return confirm('¿Borrar la tarjeta <%= t.nombre.replace(/'/g, '') %>? Las ventas ya hechas no cambian.')">Borrar</button>
+      </div>
+    </div>
+    <div class="ac-cuotas">
+      <% CUOTAS.forEach(c => { const v = t.cuotas.find(x => x.cuotas === c); %>
+        <label><span><%= c %> <%= c === 1 ? 'cuota' : 'cuotas' %></span><span class="ac-pct"><input type="number" name="recargo_<%= c %>" value="<%= v ? v.recargo : '' %>" min="0" max="500" step="any" inputmode="decimal"><b>%</b></span></label>
+      <% }) %>
+    </div>
+  </form>
+<% }) %>
+
+<form class="panel ac-tarjeta" method="POST" action="/admin/tarjetas">
+  <div class="ac-tarjeta__cab">
+    <label class="campo"><span class="campo__label">Nueva tarjeta</span><input type="text" name="nombre" maxlength="60" required placeholder="Ej: Cabal"></label>
+    <div class="ac-tarjeta__acc"><button class="btn btn--volt btn--chico">Agregar tarjeta</button></div>
+  </div>
+  <div class="ac-cuotas">
+    <% CUOTAS.forEach(c => { const def = { 1: 0, 2: 0, 3: 10, 4: 10, 5: 20, 6: 20 }[c]; %>
+      <label><span><%= c %> <%= c === 1 ? 'cuota' : 'cuotas' %></span><span class="ac-pct"><input type="number" name="recargo_<%= c %>" value="<%= def ?? '' %>" min="0" max="500" step="any" inputmode="decimal"><b>%</b></span></label>
+    <% }) %>
+  </div>
+</form>
+<%- include('../partials/admin-fin') %>
+</body>
+</html>

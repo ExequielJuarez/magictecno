@@ -1,0 +1,14 @@
+  </div>
+</div>
+<%# Ventana para confirmar (quitar del carrito, anular, cerrar caja...) %>
+<dialog class="pos-modal pos-modal--chico" id="posConfirmar" aria-labelledby="posConfirmarTexto">
+  <div class="pos-modal__cab"><h2>Confirmar</h2></div>
+  <div class="pos-modal__cuerpo"><p class="pos-confirmar__texto" id="posConfirmarTexto"></p></div>
+  <div class="pos-modal__pie">
+    <button type="button" class="pos-btn pos-btn--gris" data-respuesta="no">No</button>
+    <button type="button" class="pos-btn" data-respuesta="si" id="posConfirmarSi">Sí</button>
+  </div>
+</dialog>
+<script src="/js/caja.js"></script>
+</body>
+</html>

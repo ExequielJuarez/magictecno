@@ -1,9 +1,12 @@
 // Caja del local: cada empleado abre su caja con un monto inicial, cobra
 // escaneando productos y al final la cierra contando el efectivo (arqueo).
 //
-// Precios: los mismos de la tienda. Desde 3 unidades (iguales o surtidas)
-// toda la venta va a precio por mayor. Los precios salen siempre de la base,
-// nunca de lo que manda el navegador.
+// Precios: los mismos de la tienda. En el local el cajero elige si la venta va
+// a precio por mayor (lo marca a mano). Los precios de los productos salen
+// siempre de la base, nunca de lo que manda el navegador; solo los artículos
+// genéricos (lo que no está cargado) llevan el precio que escribe el cajero.
+//
+// Total = subtotal − descuento (%) + recargo por cuotas (crédito, según la tarjeta).
 //
 // El cajero ve su caja (ventas, medios de pago, efectivo); nunca costos ni
 // ganancias. Eso solo lo ve el admin (resumen(..., { conGanancia: true })).
@@ -145,7 +148,8 @@ async function resumen(cajaId, { conGanancia = false, transaction } = {}) {
 // Ventas de una caja (las más nuevas primero), con sus productos
 async function ventasDe(cajaId, { limite = 500, conCosto = false } = {}) {
   const ventas = await q(
-    `SELECT id, estado, medio_pago, unidades, mayorista, subtotal_minorista, total, paga_con, vuelto, creado_en, anulada_en
+    `SELECT id, estado, medio_pago, unidades, mayorista, subtotal_minorista, descuento_pct, descuento, tarjeta, cuotas,
+       recargo_pct, recargo, comprobante, total, paga_con, vuelto, creado_en, anulada_en, editada_en
      FROM ventas WHERE caja_id = :cajaId ORDER BY id DESC LIMIT ${Math.max(1, Math.min(Number(limite) || 500, 2000))}`,
     { cajaId }
   );
@@ -167,14 +171,25 @@ function normalizarVenta(v, items, conCosto = false) {
     unidades: v.unidades,
     mayorista: Boolean(v.mayorista),
     subtotalMinorista: n(v.subtotal_minorista),
+    subtotal: n(Number(v.total) - Number(v.recargo || 0) + Number(v.descuento || 0)),
+    descuentoPct: n(v.descuento_pct),
+    descuento: n(v.descuento),
+    tarjeta: v.tarjeta || null,
+    cuotas: v.cuotas || null,
+    recargoPct: n(v.recargo_pct),
+    recargo: n(v.recargo),
+    comprobante: v.comprobante || "recibo",
     total: n(v.total),
-    ahorro: n(v.subtotal_minorista - v.total),
+    // Lo que se ahorró por precio por mayor (sin contar descuento ni recargo)
+    ahorro: n(Number(v.subtotal_minorista) - (Number(v.total) - Number(v.recargo || 0) + Number(v.descuento || 0))),
     pagaCon: v.paga_con === null ? null : n(v.paga_con),
     vuelto: v.vuelto === null ? null : n(v.vuelto),
     fecha: v.creado_en,
     anuladaEn: v.anulada_en,
+    editadaEn: v.editada_en || null,
     items: items.map((i) => ({
       productoId: i.producto_id,
+      generico: !i.producto_id && !i.codigo,
       nombre: i.nombre,
       codigo: i.codigo,
       cantidad: i.cantidad,
@@ -246,18 +261,72 @@ async function vincularCodigo(productoId, codigo) {
 }
 
 // ── Ventas ──────────────────────────────────────────────────
-// items: [{ id, cantidad }] · medioPago: efectivo | debito | credito | transferencia | qr
-// pagaCon: solo efectivo (opcional: si no se indica, se toma justo)
-async function cobrar(usuarioId, { items, medioPago, pagaCon }) {
-  if (!MEDIOS[medioPago]) throw new ErrorCaja("Elegí el medio de pago");
+const MEDIO_PAGO_ERROR = "Elegí la forma de pago";
+
+// Descuento (%) válido: de 0 a 100, con hasta 2 decimales
+function descuentoValido(pct) {
+  const d = n(pct);
+  if (!(d >= 0) || d > 100) throw new ErrorCaja("El descuento tiene que ser entre 0% y 100%");
+  return d;
+}
+
+// Crédito: tarjeta y cuotas (con su recargo). Otros medios: sin recargo.
+async function opcionesDePago({ medioPago, tarjetaId, cuotas }, op = {}) {
+  if (!MEDIOS[medioPago]) throw new ErrorCaja(MEDIO_PAGO_ERROR);
+  if (medioPago !== "credito") return { tarjeta: null, cuotas: null, recargoPct: 0 };
+  const [fila] = await q(
+    `SELECT t.nombre, c.cuotas, c.recargo FROM tarjeta_cuotas c JOIN tarjetas t ON t.id = c.tarjeta_id
+     WHERE t.id = :tarjetaId AND c.cuotas = :cuotas AND t.activa = 1`,
+    { tarjetaId: Number(tarjetaId) || 0, cuotas: Number(cuotas) || 0 },
+    op
+  );
+  if (!fila) throw new ErrorCaja("Elegí la tarjeta y la cantidad de cuotas");
+  return { tarjeta: fila.nombre, cuotas: fila.cuotas, recargoPct: n(fila.recargo) };
+}
+
+// subtotal → descuento → recargo → total
+function calcularImportes(subtotal, descuentoPct, recargoPct) {
+  const descuento = n((subtotal * descuentoPct) / 100);
+  const base = n(subtotal - descuento);
+  const recargo = n((base * recargoPct) / 100);
+  return { descuento, base, recargo, total: n(base + recargo) };
+}
+
+function efectivoYVuelto(medioPago, pagaCon, total) {
+  if (medioPago !== "efectivo") return { paga: null, vuelto: null };
+  const paga = pagaCon === undefined || pagaCon === null || pagaCon === "" ? total : n(pagaCon);
+  if (!(paga >= total)) throw new ErrorCaja("El efectivo que entrega el cliente no alcanza para el total");
+  if (paga > total + 10000000) throw new ErrorCaja("Revisá con cuánto paga el cliente");
+  return { paga, vuelto: n(paga - total) };
+}
+
+// items: [{ id, cantidad }] o genéricos [{ generico: true, nombre, precio, cantidad }]
+// porMayor: el cajero eligió precio por mayor · descuentoPct: 0 a 100
+// medioPago: efectivo | debito | credito (con tarjetaId y cuotas) | transferencia | qr
+// pagaCon: solo efectivo (opcional: si no se indica, se toma justo) · comprobante: recibo | factura
+async function cobrar(usuarioId, { items, medioPago, pagaCon, porMayor, descuentoPct, tarjetaId, cuotas, comprobante }) {
+  if (!MEDIOS[medioPago]) throw new ErrorCaja(MEDIO_PAGO_ERROR);
   const pedidos = new Map();
+  const genericos = [];
   for (const i of [].concat(items || []).slice(0, MAX_ITEMS)) {
+    const cantidad = Math.min(Math.floor(Number(i?.cantidad)), MAX_CANTIDAD);
+    if (!(cantidad > 0)) continue;
+    if (i?.generico) {
+      const nombre = String(i.nombre || "").trim().replace(/\s+/g, " ").slice(0, 150);
+      const precio = n(i.precio);
+      if (nombre.length < 2) throw new ErrorCaja("Escribí el nombre del artículo genérico");
+      if (!(precio > 0) || precio > 100000000) throw new ErrorCaja(`Revisá el precio de “${nombre}”`);
+      genericos.push({ nombre, precio, cantidad });
+      continue;
+    }
     const id = Number(i?.id);
-    const cantidad = Math.floor(Number(i?.cantidad));
-    if (!id || !(cantidad > 0)) continue;
+    if (!id) continue;
     pedidos.set(id, Math.min((pedidos.get(id) || 0) + cantidad, MAX_CANTIDAD));
   }
-  if (!pedidos.size) throw new ErrorCaja("Agregá al menos un producto");
+  if (!pedidos.size && !genericos.length) throw new ErrorCaja("Agregá al menos un producto");
+  const descPct = descuentoValido(descuentoPct);
+  const tipoComprobante = comprobante === "factura" ? "factura" : "recibo";
+  const mayorista = Boolean(porMayor) && porMayor !== "0" && porMayor !== "false";
 
   return db.sequelize.transaction(async (t) => {
     const op = { transaction: t };
@@ -267,57 +336,104 @@ async function cobrar(usuarioId, { items, medioPago, pagaCon }) {
       op
     );
     if (!caja) throw new ErrorCaja("Tu caja está cerrada. Abrila para cobrar.");
+    const pago = await opcionesDePago({ medioPago, tarjetaId, cuotas }, op);
 
-    const productos = await q(
-      "SELECT id, nombre, codigo_barras, precio, precio_mayor, costo, stock FROM productos WHERE id IN (:ids) FOR UPDATE",
-      { ids: [...pedidos.keys()] },
-      op
-    );
-    if (productos.length !== pedidos.size) throw new ErrorCaja("Uno de los productos ya no existe. Sacalo de la venta y volvé a escanearlo.");
+    const productos = pedidos.size
+      ? await q(
+          "SELECT id, nombre, codigo_barras, precio, precio_mayor, costo, stock FROM productos WHERE id IN (:ids) FOR UPDATE",
+          { ids: [...pedidos.keys()] },
+          op
+        )
+      : [];
+    if (productos.length !== pedidos.size) throw new ErrorCaja("Uno de los productos ya no existe. Sacalo de la venta y volvé a buscarlo.");
 
-    const unidades = [...pedidos.values()].reduce((a, c) => a + c, 0);
-    const mayorista = unidades >= MAYORISTA_DESDE;
-    let total = 0;
-    let subtotalMinorista = 0;
     const lineas = productos.map((p) => {
       const cantidad = pedidos.get(p.id);
       const minorista = n(p.precio);
       const mayor = p.precio_mayor && Number(p.precio_mayor) > 0 ? n(p.precio_mayor) : minorista;
       const precio = mayorista ? mayor : minorista;
-      const subtotal = n(precio * cantidad);
-      total += subtotal;
-      subtotalMinorista += minorista * cantidad;
-      return { p, cantidad, precio, subtotal };
+      return { productoId: p.id, nombre: p.nombre, codigo: p.codigo_barras, costo: n(p.costo), cantidad, precio, minorista, subtotal: n(precio * cantidad) };
     });
-    total = n(total);
-    subtotalMinorista = n(subtotalMinorista);
-
-    let paga = null;
-    let vuelto = null;
-    if (medioPago === "efectivo") {
-      paga = pagaCon === undefined || pagaCon === null || pagaCon === "" ? total : n(pagaCon);
-      if (!(paga >= total)) throw new ErrorCaja("El efectivo que entrega el cliente no alcanza para el total");
-      if (paga > total + 10000000) throw new ErrorCaja("Revisá con cuánto paga el cliente");
-      vuelto = n(paga - total);
+    for (const g of genericos) {
+      lineas.push({ productoId: null, nombre: g.nombre, codigo: null, costo: 0, cantidad: g.cantidad, precio: g.precio, minorista: g.precio, subtotal: n(g.precio * g.cantidad) });
     }
+    const unidades = lineas.reduce((a, l) => a + l.cantidad, 0);
+    const subtotal = n(lineas.reduce((a, l) => a + l.subtotal, 0));
+    const subtotalMinorista = n(lineas.reduce((a, l) => a + l.minorista * l.cantidad, 0));
+    const { descuento, recargo, total } = calcularImportes(subtotal, descPct, pago.recargoPct);
+    const { paga, vuelto } = efectivoYVuelto(medioPago, pagaCon, total);
 
     const ventaId = await insertar(
-      `INSERT INTO ventas (caja_id, usuario_id, medio_pago, unidades, mayorista, subtotal_minorista, total, paga_con, vuelto)
-       VALUES (:cajaId, :usuarioId, :medioPago, :unidades, :mayorista, :subtotalMinorista, :total, :paga, :vuelto)`,
-      { cajaId: caja.id, usuarioId, medioPago, unidades, mayorista: mayorista ? 1 : 0, subtotalMinorista, total, paga, vuelto },
+      `INSERT INTO ventas (caja_id, usuario_id, medio_pago, unidades, mayorista, subtotal_minorista, descuento_pct, descuento,
+         tarjeta, cuotas, recargo_pct, recargo, comprobante, total, paga_con, vuelto)
+       VALUES (:cajaId, :usuarioId, :medioPago, :unidades, :mayorista, :subtotalMinorista, :descPct, :descuento,
+         :tarjeta, :cuotas, :recargoPct, :recargo, :comprobante, :total, :paga, :vuelto)`,
+      {
+        cajaId: caja.id,
+        usuarioId,
+        medioPago,
+        unidades: Math.min(unidades, 65535),
+        mayorista: mayorista ? 1 : 0,
+        subtotalMinorista,
+        descPct,
+        descuento,
+        tarjeta: pago.tarjeta,
+        cuotas: pago.cuotas,
+        recargoPct: pago.recargoPct,
+        recargo,
+        comprobante: tipoComprobante,
+        total,
+        paga,
+        vuelto,
+      },
       op
     );
-    for (const { p, cantidad, precio, subtotal } of lineas) {
+    for (const l of lineas) {
       await ejecutar(
         `INSERT INTO venta_items (venta_id, producto_id, nombre, codigo, cantidad, precio_unitario, costo_unitario, subtotal)
-         VALUES (:ventaId, :id, :nombre, :codigo, :cantidad, :precio, :costo, :subtotal)`,
-        { ventaId, id: p.id, nombre: p.nombre, codigo: p.codigo_barras, cantidad, precio, costo: n(p.costo), subtotal },
+         VALUES (:ventaId, :productoId, :nombre, :codigo, :cantidad, :precio, :costo, :subtotal)`,
+        { ventaId, ...l },
         op
       );
-      // El stock nunca queda negativo (si el sistema tenía menos, queda en 0)
-      await ejecutar("UPDATE productos SET stock = GREATEST(CAST(stock AS SIGNED) - :cantidad, 0) WHERE id = :id", { cantidad, id: p.id }, op);
+      // El stock nunca queda negativo (si el sistema tenía menos, queda en 0). Los genéricos no tienen stock.
+      if (l.productoId) {
+        await ejecutar("UPDATE productos SET stock = GREATEST(CAST(stock AS SIGNED) - :cantidad, 0) WHERE id = :id", { cantidad: l.cantidad, id: l.productoId }, op);
+      }
     }
-    return { ventaId, total, vuelto, mayorista, unidades, ahorro: n(subtotalMinorista - total) };
+    return { ventaId, subtotal, descuento, recargo, total, vuelto, mayorista, unidades, tarjeta: pago.tarjeta, cuotas: pago.cuotas, comprobante: tipoComprobante };
+  });
+}
+
+// Corrige la forma de pago (y el comprobante) de una venta de una caja abierta.
+// El descuento y los productos quedan igual; el recargo se recalcula.
+async function editar(ventaId, datos, { usuarioId = null, esAdmin = false } = {}) {
+  return db.sequelize.transaction(async (t) => {
+    const op = { transaction: t };
+    const [v] = await q(
+      `SELECT v.*, c.usuario_id AS caja_usuario, c.estado AS caja_estado
+       FROM ventas v JOIN cajas c ON c.id = v.caja_id WHERE v.id = :ventaId FOR UPDATE`,
+      { ventaId: Number(ventaId) || 0 },
+      op
+    );
+    if (!v) throw new ErrorCaja("Venta no encontrada");
+    if (!esAdmin && v.caja_usuario !== usuarioId) throw new ErrorCaja("Esa venta es de otra caja");
+    if (v.caja_estado !== "abierta") throw new ErrorCaja("La caja de esa venta ya está cerrada");
+    if (v.estado === "anulada") throw new ErrorCaja("La venta está anulada");
+
+    const medioPago = datos.medioPago;
+    const pago = await opcionesDePago({ medioPago, tarjetaId: datos.tarjetaId, cuotas: datos.cuotas }, op);
+    const base = n(Number(v.total) - Number(v.recargo || 0));
+    const recargo = n((base * pago.recargoPct) / 100);
+    const total = n(base + recargo);
+    const { paga, vuelto } = efectivoYVuelto(medioPago, datos.pagaCon, total);
+    const comprobante = datos.comprobante === "factura" ? "factura" : datos.comprobante === "recibo" ? "recibo" : v.comprobante;
+    await ejecutar(
+      `UPDATE ventas SET medio_pago = :medioPago, tarjeta = :tarjeta, cuotas = :cuotas, recargo_pct = :recargoPct, recargo = :recargo,
+         total = :total, paga_con = :paga, vuelto = :vuelto, comprobante = :comprobante, editada_en = NOW() WHERE id = :id`,
+      { id: v.id, medioPago, tarjeta: pago.tarjeta, cuotas: pago.cuotas, recargoPct: pago.recargoPct, recargo, total, paga, vuelto, comprobante },
+      op
+    );
+    return { ventaId: v.id, total, vuelto };
   });
 }
 
@@ -394,6 +510,127 @@ async function cerrar(usuarioId, { efectivoContado, nota }) {
     );
     return caja.id;
   });
+}
+
+// ── Tarjetas de crédito y cuotas ────────────────────────────
+const MAX_CUOTAS = 24;
+
+async function tarjetas({ soloActivas = false } = {}) {
+  const [lista, cuotas] = await Promise.all([
+    q(`SELECT id, nombre, activa, orden FROM tarjetas ${soloActivas ? "WHERE activa = 1" : ""} ORDER BY orden, nombre`),
+    q("SELECT tarjeta_id, cuotas, recargo FROM tarjeta_cuotas ORDER BY cuotas"),
+  ]);
+  return lista.map((t) => ({
+    id: t.id,
+    nombre: t.nombre,
+    activa: Boolean(t.activa),
+    cuotas: cuotas.filter((c) => c.tarjeta_id === t.id).map((c) => ({ cuotas: c.cuotas, recargo: n(c.recargo) })),
+  }));
+}
+
+// recargos: { "1": "0", "3": "10", ... } (cuotas vacías = no se ofrecen)
+async function guardarTarjeta(id, { nombre, activa, recargos }) {
+  const texto = String(nombre || "").trim().replace(/\s+/g, " ").slice(0, 60);
+  if (texto.length < 2) throw new ErrorCaja("Escribí el nombre de la tarjeta");
+  const filas = [];
+  for (let c = 1; c <= MAX_CUOTAS; c++) {
+    const valor = recargos?.[c];
+    if (valor === undefined || valor === null || String(valor).trim() === "") continue;
+    const r = n(String(valor).replace(",", "."));
+    if (!(r >= 0) || r > 500) throw new ErrorCaja(`Revisá el recargo de ${c} ${c === 1 ? "cuota" : "cuotas"} (0 a 500%)`);
+    filas.push([c, r]);
+  }
+  if (!filas.length) throw new ErrorCaja("Cargá al menos una opción de cuotas (por ejemplo 1 cuota con 0%)");
+  return db.sequelize.transaction(async (t) => {
+    const op = { transaction: t };
+    const [repetida] = await q("SELECT id FROM tarjetas WHERE nombre = :texto AND id <> :id", { texto, id: Number(id) || 0 }, op);
+    if (repetida) throw new ErrorCaja(`Ya hay una tarjeta llamada “${texto}”`);
+    let tarjetaId = Number(id) || 0;
+    if (tarjetaId) {
+      const [existe] = await q("SELECT id FROM tarjetas WHERE id = :tarjetaId", { tarjetaId }, op);
+      if (!existe) throw new ErrorCaja("Tarjeta no encontrada");
+      await ejecutar("UPDATE tarjetas SET nombre = :texto, activa = :activa WHERE id = :tarjetaId", { texto, activa: activa ? 1 : 0, tarjetaId }, op);
+    } else {
+      const [{ orden }] = await q("SELECT COALESCE(MAX(orden), -1) + 1 AS orden FROM tarjetas", {}, op);
+      tarjetaId = await insertar("INSERT INTO tarjetas (nombre, activa, orden) VALUES (:texto, 1, :orden)", { texto, orden }, op);
+    }
+    await ejecutar("DELETE FROM tarjeta_cuotas WHERE tarjeta_id = :tarjetaId", { tarjetaId }, op);
+    for (const [cuotas, recargo] of filas) {
+      await ejecutar("INSERT INTO tarjeta_cuotas (tarjeta_id, cuotas, recargo) VALUES (:tarjetaId, :cuotas, :recargo)", { tarjetaId, cuotas, recargo }, op);
+    }
+    return tarjetaId;
+  });
+}
+
+// Las ventas guardan el nombre de la tarjeta, así que borrarla no cambia el historial
+async function borrarTarjeta(id) {
+  await ejecutar("DELETE FROM tarjetas WHERE id = :id", { id: Number(id) || 0 });
+}
+
+// ── Estadísticas de una caja (sin costos ni ganancias: las ve el cajero) ──
+async function estadisticas(cajaId) {
+  const [[g], top, horas, comprobantes] = await Promise.all([
+    q(
+      `SELECT COUNT(*) AS ventas, COALESCE(SUM(total), 0) AS total, COALESCE(SUM(unidades), 0) AS unidades,
+         COALESCE(SUM(descuento), 0) AS descuentos, COALESCE(SUM(recargo), 0) AS recargos, COALESCE(SUM(mayorista), 0) AS mayoristas
+       FROM ventas WHERE caja_id = :cajaId AND estado = 'completada'`,
+      { cajaId }
+    ),
+    q(
+      `SELECT i.nombre, SUM(i.cantidad) AS unidades, SUM(i.subtotal) AS total, MAX(i.producto_id IS NULL AND i.codigo IS NULL) AS generico
+       FROM venta_items i JOIN ventas v ON v.id = i.venta_id
+       WHERE v.caja_id = :cajaId AND v.estado = 'completada'
+       GROUP BY COALESCE(i.producto_id, CONCAT('g:', i.nombre)), i.nombre ORDER BY unidades DESC, total DESC LIMIT 5`,
+      { cajaId }
+    ),
+    q(
+      `SELECT HOUR(creado_en) AS hora, COUNT(*) AS ventas, SUM(total) AS total FROM ventas
+       WHERE caja_id = :cajaId AND estado = 'completada' GROUP BY HOUR(creado_en) ORDER BY hora`,
+      { cajaId }
+    ),
+    q("SELECT comprobante, COUNT(*) AS ventas FROM ventas WHERE caja_id = :cajaId AND estado = 'completada' GROUP BY comprobante", { cajaId }),
+  ]);
+  const ventas = Number(g.ventas);
+  return {
+    ventas,
+    total: n(g.total),
+    unidades: Number(g.unidades),
+    ticketPromedio: ventas ? n(g.total / ventas) : 0,
+    descuentos: n(g.descuentos),
+    recargos: n(g.recargos),
+    mayoristas: Number(g.mayoristas),
+    top: top.map((p) => ({ nombre: p.nombre, unidades: Number(p.unidades), total: n(p.total), generico: Boolean(Number(p.generico)) })),
+    horas: horas.map((h) => ({ hora: Number(h.hora), ventas: Number(h.ventas), total: n(h.total) })),
+    recibos: Number(comprobantes.find((c) => c.comprobante === "recibo")?.ventas || 0),
+    facturas: Number(comprobantes.find((c) => c.comprobante === "factura")?.ventas || 0),
+  };
+}
+
+// ── Lista de artículos de la pantalla Vender (paginada, sin scroll) ──
+async function articulos({ texto = "", pagina = 1, porPagina = 8 } = {}) {
+  const t = String(texto || "").trim().slice(0, 60);
+  const tope = Math.max(3, Math.min(Number(porPagina) || 8, 40));
+  const filtros = [];
+  const r = {};
+  if (t) {
+    const palabras = t.split(/\s+/).filter(Boolean).slice(0, 6);
+    const escapar = (x) => x.replace(/[%_\\]/g, "\\$&");
+    const porNombre = palabras.map((p, i) => ((r[`p${i}`] = `%${escapar(p)}%`), `p.nombre LIKE :p${i}`)).join(" AND ");
+    r.codigo = `${escapar(t)}%`;
+    r.id = /^#?\d{1,6}$/.test(t) ? Number(t.replace("#", "")) : 0;
+    filtros.push(`((${porNombre}) OR p.codigo_barras LIKE :codigo OR p.id = :id)`);
+  }
+  const where = filtros.length ? "WHERE " + filtros.join(" AND ") : "";
+  const [{ total }] = await q(`SELECT COUNT(*) AS total FROM productos p ${where}`, r);
+  const paginas = Math.max(1, Math.ceil(Number(total) / tope));
+  const actual = Math.min(Math.max(1, Math.floor(Number(pagina)) || 1), paginas);
+  const filas = await q(
+    `SELECT ${COLUMNAS_PRODUCTO} FROM productos p ${where}
+     ORDER BY ${t ? "(p.codigo_barras = :exacto) DESC, (p.stock > 0) DESC, p.nombre" : "p.id DESC"}
+     LIMIT ${tope} OFFSET ${(actual - 1) * tope}`,
+    { ...r, exacto: t }
+  );
+  return { items: filas.map(productoParaCaja), total: Number(total), pagina: actual, paginas };
 }
 
 // ── Listados ────────────────────────────────────────────────
@@ -476,6 +713,13 @@ const formato = (v) => "$" + n(v).toLocaleString("es-AR", { minimumFractionDigit
 
 module.exports = {
   MEDIOS,
+  editar,
+  tarjetas,
+  guardarTarjeta,
+  borrarTarjeta,
+  estadisticas,
+  articulos,
+  calcularImportes,
   MAYORISTA_DESDE,
   ErrorCaja,
   abierta,

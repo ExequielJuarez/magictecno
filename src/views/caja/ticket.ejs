@@ -35,7 +35,7 @@
       <p>Comprobante no válido como factura</p>
     </div>
     <hr>
-    <p>Venta #<%= venta.id %></p>
+    <p>Venta #<%= venta.id %><%= venta.comprobante === 'factura' ? ' · se emite factura' : '' %></p>
     <p><%= new Date(venta.fecha).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) %></p>
     <p>Atendió: <%= venta.empleado %></p>
     <% if (venta.estado === 'anulada') { %><p class="anulada">VENTA ANULADA</p><% } %>
@@ -48,11 +48,19 @@
     </table>
     <hr>
     <table>
-      <% if (venta.mayorista) { %>
-        <tr class="n"><td>Precio por mayor (<%= venta.unidades %> un.)</td><td>-<%= precioCaja(venta.ahorro) %></td></tr>
+      <% if (venta.mayorista && venta.ahorro > 0) { %>
+        <tr class="n"><td>Precio por mayor (ahorro)</td><td>-<%= precioCaja(venta.ahorro) %></td></tr>
       <% } %>
+      <% if (venta.descuento || venta.recargo) { %><tr class="n"><td>Subtotal</td><td><%= precioCaja(venta.subtotal) %></td></tr><% } %>
+      <% if (venta.descuento) { %><tr class="n"><td>Descuento <%= venta.descuentoPct %>%</td><td>-<%= precioCaja(venta.descuento) %></td></tr><% } %>
+      <% if (venta.recargo) { %><tr class="n"><td>Recargo <%= venta.cuotas %> cuotas (<%= venta.recargoPct %>%)</td><td>+<%= precioCaja(venta.recargo) %></td></tr><% } %>
       <tr class="tot"><td>TOTAL</td><td><%= precioCaja(venta.total) %></td></tr>
-      <tr><td><%= venta.medio %></td><td><%= venta.pagaCon !== null ? precioCaja(venta.pagaCon) : '' %></td></tr>
+      <% if (venta.tarjeta) { %>
+        <tr><td><%= venta.medio %> <%= venta.tarjeta %></td><td></td></tr>
+        <tr class="n"><td><%= venta.cuotas %> <%= venta.cuotas === 1 ? 'cuota' : 'cuotas' %> de</td><td><%= precioCaja(venta.total / venta.cuotas) %></td></tr>
+      <% } else { %>
+        <tr><td><%= venta.medio %></td><td><%= venta.pagaCon !== null ? precioCaja(venta.pagaCon) : '' %></td></tr>
+      <% } %>
       <% if (venta.vuelto) { %><tr><td>Vuelto</td><td><%= precioCaja(venta.vuelto) %></td></tr><% } %>
     </table>
     <hr>

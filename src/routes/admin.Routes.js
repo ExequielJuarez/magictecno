@@ -65,6 +65,10 @@ router.get("/pedidos/:numero/comprobante", admin.comprobante);
 // ── Caja del local: cajas de cada empleado y alta de cajeros ──
 router.get("/cajas", cajasAdmin.cajas);
 router.get("/cajas/:id", cajasAdmin.caja);
+router.get("/tarjetas", cajasAdmin.tarjetas);
+router.post("/tarjetas", cajasAdmin.guardarTarjeta);
+router.post("/tarjetas/:id", cajasAdmin.guardarTarjeta);
+router.post("/tarjetas/:id/borrar", cajasAdmin.borrarTarjeta);
 router.get("/empleados", cajasAdmin.empleados);
 router.post("/empleados", cajasAdmin.crearEmpleado);
 router.post("/empleados/:id/clave", cajasAdmin.claveEmpleado);

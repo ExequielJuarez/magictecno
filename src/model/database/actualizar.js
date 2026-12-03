@@ -164,4 +164,23 @@ module.exports = async function actualizarBase() {
     await qi.sequelize.query(sql);
     console.log(`   + tabla ${nombre}`);
   }
+  // Ventas: descuento, tarjeta y cuotas, comprobante
+  const columnasVentas = await qi.describeTable("ventas");
+  for (const [columna, definicion] of Object.entries(tablasCaja.columnasVentas)) {
+    if (columnasVentas[columna]) continue;
+    await qi.sequelize.query(`ALTER TABLE ventas ADD COLUMN ${columna} ${definicion}`);
+    console.log(`   + columna ventas.${columna}`);
+  }
+  // Tarjetas iniciales (solo si no hay ninguna)
+  const [[{ hay }]] = await qi.sequelize.query("SELECT COUNT(*) AS hay FROM tarjetas");
+  if (!Number(hay)) {
+    const { nombres, recargos } = tablasCaja.tarjetasIniciales;
+    for (const [i, nombre] of nombres.entries()) {
+      const [id] = await qi.sequelize.query("INSERT INTO tarjetas (nombre, orden) VALUES (?, ?)", { replacements: [nombre, i], type: db.Sequelize.QueryTypes.INSERT });
+      for (const [cuotas, recargo] of Object.entries(recargos)) {
+        await qi.sequelize.query("INSERT INTO tarjeta_cuotas (tarjeta_id, cuotas, recargo) VALUES (?, ?, ?)", { replacements: [id, cuotas, recargo] });
+      }
+    }
+    console.log("   + tarjetas de crédito con sus cuotas");
+  }
 };

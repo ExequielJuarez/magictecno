@@ -58,3 +58,19 @@ button.enlace { background: none; border: 0; padding: 0; font: inherit; font-wei
 .ac-dia__cab h2 a:hover { color: var(--pink, #e6197d); }
 .ac-dia__cab .apagado { font-size: 13px; }
 .ac-paginas { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 6px 0 20px; }
+
+/* Tarjetas y cuotas */
+.ac-cab-acc { display: flex; flex-wrap: wrap; gap: 8px; }
+.ac-intro { max-width: 820px; margin: 0 0 16px; }
+.ac-tarjeta { display: grid; gap: 14px; margin-bottom: 14px; }
+.ac-tarjeta--off { opacity: 0.65; }
+.ac-tarjeta__cab { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 20px; }
+.ac-tarjeta__cab .campo { flex: 1 1 220px; max-width: 320px; }
+.ac-tarjeta__acc { display: flex; gap: 8px; margin-left: auto; }
+.ac-check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.ac-check input { width: 18px; height: 18px; }
+.ac-cuotas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.ac-cuotas label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--apagado); }
+.ac-pct { display: flex; align-items: center; gap: 4px; }
+.ac-pct input { width: 100%; padding: 8px 10px; border: 1px solid var(--linea-fuerte); border-radius: 10px; font-size: 15px; font-weight: 700; }
+.ac-pct b { color: var(--apagado); }

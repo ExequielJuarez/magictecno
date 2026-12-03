@@ -1,22 +1,15 @@
 <%- include('../partials/head') %>
-<div class="cj">
-  <%- include('../partials/caja-barra') %>
-  <main class="cj-centro">
-    <form class="cj-tarjeta cj-abrir" action="/caja/abrir" method="POST">
-      <span class="cj-abrir__ico"><%- ico("caja") %></span>
-      <h1>Abrir caja</h1>
-      <p class="cj-apagado">Hola, <strong><%= usuario.nombre %></strong>. Contá el efectivo con el que arrancás el turno (el cambio) y abrí tu caja.</p>
-      <label class="cj-campo">
-        <span>Efectivo inicial</span>
-        <span class="cj-plata"><b>$</b><input type="number" name="montoInicial" min="0" step="any" inputmode="decimal" required autofocus placeholder="0"></span>
-      </label>
-      <% if (ultima) { %>
-        <p class="cj-nota">Tu última caja cerró el <%= formatoFecha(ultima.cerradaEn, true) %> con <strong><%= precioCaja(ultima.efectivoContado || 0) %></strong> contados.</p>
-      <% } %>
-      <button type="submit" class="cj-btn cj-btn--grande">Abrir caja</button>
-    </form>
-  </main>
-</div>
-<script src="/js/caja.js"></script>
-</body>
-</html>
+<%- include('../partials/caja-inicio') %>
+<main class="pos-centro">
+  <form class="pos-panel pos-form" action="/caja/abrir" method="POST">
+    <header class="pos-panel__cab"><h2>Abrir caja</h2></header>
+    <div class="pos-panel__cuerpo">
+      <p class="pos-ayuda">Hola, <b><%= usuario.nombre %></b>. Contá el efectivo con el que arrancás el turno (el cambio) y abrí tu caja.</p>
+      <label class="pos-campo"><span>Efectivo inicial</span>
+        <span class="pos-plata"><b>$</b><input type="number" name="montoInicial" class="pos-input pos-input--grande" min="0" step="any" inputmode="decimal" required autofocus placeholder="0"></span></label>
+      <% if (ultima) { %><p class="pos-ayuda">Tu última caja cerró el <%= formatoFecha(ultima.cerradaEn, true) %> con <b><%= precioCaja(ultima.efectivoContado || 0) %></b> contados.</p><% } %>
+      <button type="submit" class="pos-btn pos-btn--verde pos-btn--ancho pos-btn--cobrar">ABRIR CAJA</button>
+    </div>
+  </form>
+</main>
+<%- include('../partials/caja-fin') %>
