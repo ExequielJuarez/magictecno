@@ -41,17 +41,12 @@ router.get("/productos/:id/editar", admin.editar);
 router.put("/productos/:id", subirImagenes, productoValidator, admin.actualizar);
 router.delete("/productos/:id", admin.eliminar);
 router.patch("/productos/:id/stock", admin.ajustarStock);
-router.post("/colores", admin.crearColor);
-
-// ── Categorías y subcategorías (filtros de cada sección) ───
+// ── Categorías (pestañas del menú de la tienda) ────────────
 router.get("/categorias", categorias.ver);
 router.post("/categorias", categorias.crearCategoria);
 router.patch("/categorias/:id", categorias.renombrarCategoria);
 router.patch("/categorias/:id/mover", categorias.moverCategoria);
 router.delete("/categorias/:id", categorias.borrarCategoria);
-router.post("/categorias/:id/subcategorias", categorias.crearSubcategoria);
-router.patch("/subcategorias/:id", categorias.renombrarSubcategoria);
-router.delete("/subcategorias/:id", categorias.borrarSubcategoria);
 
 // ── Botón de arrepentimiento ───────────────────────────────
 router.get("/arrepentimientos", arrepentimientos.ver);

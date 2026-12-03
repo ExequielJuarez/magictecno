@@ -3,7 +3,7 @@
 <% const precio = (n) => formatoPrecio(n).replace(',00', ''); const p = producto; const margen = p.precio ? (p.precio - p.costo) / p.precio : 0; %>
 <nav class="migas" style="padding:0"><a href="/admin/productos">Productos</a><span>/</span><span aria-current="page">#<%= p.id %></span></nav>
 <div class="adm-cab">
-  <div><p class="etiqueta-seccion"><%= p.categoria %><%= p.subcategoria ? ' · ' + p.subcategoria : '' %></p><h1 class="adm-titulo titulo"><%= p.nombre %></h1></div>
+  <div><p class="etiqueta-seccion"><%= p.categoria %></p><h1 class="adm-titulo titulo"><%= p.nombre %></h1></div>
   <div class="adm-acciones">
     <a class="btn btn--linea" href="/producto/<%= p.id %>" target="_blank" rel="noopener">Ver en la tienda ↗</a>
     <a class="btn btn--volt" href="/admin/productos/<%= p.id %>/editar">Editar</a>
@@ -25,8 +25,6 @@
   <article class="panel">
     <header class="panel__cab"><h2>Ficha</h2></header>
     <dl class="ficha-lista">
-      <div><dt>Talles</dt><dd><%= p.talles.length ? p.talles.join(', ') : 'Sin talle' %></dd></div>
-      <div><dt>Colores</dt><dd class="colores-lista"><% p.colores.forEach(c => { %><span><i style="background: <%= c.hex %>"></i><%= c.nombre %></span><% }) %></dd></div>
       <div><dt>Etiqueta</dt><dd><%= p.etiqueta || '—' %></dd></div>
       <div><dt>Resumen</dt><dd><%= p.resumen %></dd></div>
       <% p.especificaciones.forEach(([k, v]) => { %><div><dt><%= k %></dt><dd><%= v %></dd></div><% }) %>

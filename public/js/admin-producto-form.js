@@ -1,20 +1,9 @@
-// Formulario de producto: subcategorías según la categoría, colores nuevos,
-// margen en vivo y editor de fotos (vista previa, principal y quitar).
+// Formulario de producto: margen en vivo y editor de fotos (vista previa, principal y quitar).
 (() => {
-  const { $, $$, pedir, toast, esc } = window.ADM;
+  const { $, $$, toast } = window.ADM;
   const form = $("#formProducto");
   if (!form) return;
   const MAX = Number(form.dataset.maxImagenes) || 8;
-
-  // Subcategorías de la categoría elegida
-  const cat = $("#f-categoria"), sub = $("#f-sub");
-  const pintarSubs = () => {
-    const c = (window.PF_CATEGORIAS || []).find((x) => x.nombre === cat.value);
-    const actual = sub.dataset.actual;
-    sub.innerHTML = '<option value="">Ninguna</option>' + (c ? c.subs.map((s) => `<option value="${s.id}" ${String(s.id) === actual ? "selected" : ""}>${esc(s.nombre)}</option>`).join("") : "");
-  };
-  cat.addEventListener("change", () => { sub.dataset.actual = ""; pintarSubs(); });
-  pintarSubs();
 
   // Margen en vivo
   const precio = $("#f-precio"), costo = $("#f-costo"), margen = $("#margenTxt");
@@ -23,18 +12,6 @@
     if (margen && p > 0 && costo.value !== "") margen.textContent = c > p ? "El costo no puede ser mayor que el precio." : `Ganancia por unidad: ${window.ADM.peso(p - c)} (${Math.round(((p - c) / p) * 100)}% de margen).`;
   };
   precio.addEventListener("input", calcular); costo.addEventListener("input", calcular); calcular();
-
-  // Color nuevo
-  $("#agregarColor").addEventListener("click", async () => {
-    const nombre = $("#nuevoColorNombre").value.trim();
-    const r = await pedir("/admin/colores", { metodo: "POST", datos: { nombre, hex: $("#nuevoColorHex").value } });
-    if (!r.ok) return toast(r.mensaje || "No se pudo crear el color", "error");
-    const existente = $(`#listaColores input[value="${r.color.valor}"]`);
-    if (existente) existente.checked = true;
-    else $("#listaColores").insertAdjacentHTML("beforeend", `<label class="color-op" title="${esc(r.color.nombre)}"><input type="checkbox" name="colores" value="${esc(r.color.valor)}" checked><span class="color-op__punto" style="background:${esc(r.color.hex)}"></span><span class="color-op__nombre">${esc(r.color.nombre)}</span></label>`);
-    $("#nuevoColorNombre").value = "";
-    toast(r.color.nuevo ? "Color agregado ✓" : "Ese color ya existía: lo marqué");
-  });
 
   // ── Fotos ──────────────────────────────────────────────
   const input = $("#archivosFotos"), lista = $("#fotosEditor"), zona = $("#zonaSubir");
@@ -88,7 +65,6 @@
   // Validación mínima antes de enviar
   form.addEventListener("submit", (e) => {
     const faltan = ["#f-nombre", "#f-categoria", "#f-precio", "#f-costo"].filter((s) => !$(s).value.trim());
-    if (!$$('input[name="colores"]:checked', form).length) { e.preventDefault(); toast("Elegí al menos un color", "error"); return; }
     if (faltan.length) { e.preventDefault(); $(faltan[0]).focus(); toast("Completá los campos obligatorios", "error"); }
   });
 })();

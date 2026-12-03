@@ -24,7 +24,7 @@
           <a href="/producto/<%= p.id %>" class="mt-of__img" tabindex="-1" aria-hidden="true"><% if (p.imagen) { %><img src="<%= p.imagen %>" alt="" loading="lazy"><% } %></a>
           <h4><a href="/producto/<%= p.id %>"><%= p.nombre %></a></h4>
           <div><s><%= precioCorto(p.precio) %></s><b><%= precioCorto(p.precioMayor) %></b><small>por mayor, desde 3 un.</small></div>
-          <% if ((p.colores || []).length > 1 || (p.talles || []).length) { %><a href="/producto/<%= p.id %>" class="mt-of__btn">Elegir <%= (p.colores || []).length > 1 ? 'color' : 'talle' %></a><% } else { %><button type="button" data-agregar="<%= p.id %>">Agregar</button><% } %>
+          <button type="button" data-agregar="<%= p.id %>">Agregar</button>
         </article>
       <% }) %>
     </div>

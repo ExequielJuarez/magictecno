@@ -18,7 +18,7 @@
   </nav>
 </div>
 
-<section class="contenedor ficha" data-producto data-id="<%= p.id %>" data-stock="<%= p.stock %>" data-tiene-talles="<%= p.talles.length ? 1 : 0 %>">
+<section class="contenedor ficha" data-producto data-id="<%= p.id %>" data-stock="<%= p.stock %>">
   <%# ─────── Galería ─────── %>
   <div class="galeria">
     <% if (p.imagenes.length > 1) { %>
@@ -37,7 +37,7 @@
 
   <%# ─────── Información ─────── %>
   <div class="ficha__info">
-    <p class="etiqueta-seccion"><%= p.categoria %><%= p.subcategoria ? ' · ' + p.subcategoria : '' %></p>
+    <p class="etiqueta-seccion"><%= p.categoria %></p>
     <h1 class="ficha__nombre titulo"><%= p.nombre %></h1>
     <p class="ficha__resumen"><%= p.resumen %></p>
 
@@ -51,34 +51,6 @@
     </div>
 
     <form id="formCompra" class="ficha__form" novalidate>
-      <% if (p.colores.length > 1) { %>
-        <fieldset class="selector" id="selColor">
-          <legend>Color: <strong id="colorElegido"><%= p.colores[0].nombre %></strong></legend>
-          <div class="selector__colores">
-            <% p.colores.forEach((c, i) => { %>
-              <label class="color-swatch" title="<%= c.nombre %>">
-                <input type="radio" name="color" value="<%= c.nombre %>" <%= i === 0 ? 'checked' : '' %>>
-                <span style="background: <%= c.hex %>"></span>
-                <span class="sr-only"><%= c.nombre %></span>
-              </label>
-            <% }) %>
-          </div>
-        </fieldset>
-      <% } %>
-
-      <% if (p.talles.length) { %>
-        <fieldset class="selector" id="selTalle">
-          <legend>Talle: <strong id="talleElegido">elegí uno</strong></legend>
-          <div class="selector__talles">
-            <% p.talles.forEach((t) => { %>
-              <label class="talle"><input type="radio" name="talle" value="<%= t %>" <%= agotado ? 'disabled' : '' %>><span><%= t %></span></label>
-            <% }) %>
-          </div>
-          <p class="campo__error" id="errorTalle" hidden>Elegí tu talle para agregarlo al carrito.</p>
-          <a class="ficha__ayuda-talle" href="<%= tienda.whatsapp || tienda.instagram %>?text=<%= textoWsp %>" target="_blank" rel="noopener">¿Dudas con el talle? Consultanos</a>
-        </fieldset>
-      <% } %>
-
       <div class="ficha__compra">
         <div class="cantidad" aria-label="Cantidad">
           <button type="button" data-menos aria-label="Menos">−</button>

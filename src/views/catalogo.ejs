@@ -77,20 +77,6 @@
     <button type="button" class="icono-btn" id="cerrarFiltros" aria-label="Cerrar filtros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
   </header>
   <div class="panel-filtros__cuerpo">
-    <% if (colores.length > 1) { %>
-    <fieldset class="filtro-bloque">
-      <legend>Color</legend>
-      <div class="colores-filtro">
-        <% colores.forEach(c => { %>
-          <label class="color-op" title="<%= c.nombre %>">
-            <input type="checkbox" name="color" value="<%= c.valor %>">
-            <span class="color-op__punto" style="background: <%= c.hex %>"></span>
-            <span class="color-op__nombre"><%= c.nombre %> <small><%= c.cantidad %></small></span>
-          </label>
-        <% }) %>
-      </div>
-    </fieldset>
-    <% } %>
     <fieldset class="filtro-bloque">
       <legend>Precio minorista</legend>
       <div class="precio-filtro">

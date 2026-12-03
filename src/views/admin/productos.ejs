@@ -30,14 +30,13 @@
 
 <div class="tabla-wrap">
   <table class="tabla" id="tablaProductos">
-    <thead><tr><th></th><th>Producto</th><th>Categoría</th><th>Talles</th><th class="num">Precio</th><th class="num">Margen</th><th>Stock</th><th></th></tr></thead>
+    <thead><tr><th></th><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Margen</th><th>Stock</th><th></th></tr></thead>
     <tbody>
       <% lista.forEach(p => { const margen = p.precio ? (p.precio - p.costo) / p.precio : 0; %>
         <tr data-id="<%= p.id %>">
           <td><% if (p.imagen) { %><img class="mini-foto" src="<%= p.imagen %>" alt=""><% } %></td>
           <td><a class="enlace-fuerte" href="/admin/productos/<%= p.id %>"><%= p.nombre %></a><br><small class="apagado">#<%= p.id %><% if (p.etiqueta) { %> · <%= p.etiqueta %><% } %></small></td>
-          <td><%= p.categoria %><br><small class="apagado"><%= p.subcategoria || '—' %></small></td>
-          <td><small class="apagado"><%= p.talles.length ? p.talles.join(' ') : '—' %></small></td>
+          <td><%= p.categoria %></td>
           <td class="num"><%= precio(p.precio) %></td>
           <td class="num"><%= formatoPorcentaje(margen) %></td>
           <td>

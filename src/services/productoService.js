@@ -223,28 +223,24 @@ async function total() {
 // datos.categoria es el nombre y datos.colores los valores ("negro"), como en el formulario
 // datos.colores: lista de valores ("negro", "rojo"); el primero es el principal
 async function datosParaGuardar(datos) {
-  const valores = listaDeColores(datos.colores);
-  const [categoria, filasColor] = await Promise.all([
+  // Los productos ya no tienen colores, talles ni subcategorías: todos quedan en "Único"
+  const [categoria, unico] = await Promise.all([
     db.Categoria.findOne({ where: { nombre: datos.categoria } }),
-    db.Color.findAll({ where: { valor: valores } }),
+    db.Color.findOne({ where: { valor: "unico" } }).then((c) => c || db.Color.findOne({ order: [["orden", "ASC"], ["id", "ASC"]] })),
   ]);
-  const colorIds = valores.map((v) => filasColor.find((c) => c.valor === v)?.id).filter(Boolean);
-  // Subcategoría opcional: solo vale si es de la categoría elegida
-  const subcategoria = datos.subcategoria
-    ? await db.Subcategoria.findOne({ where: { id: Number(datos.subcategoria) || 0, categoriaId: categoria.id } })
-    : null;
+  const colorIds = unico ? [unico.id] : [];
   return {
     colorIds,
     nombre: String(datos.nombre).trim(),
     codigoBarras: String(datos.codigoBarras || "").trim() || null,
     categoriaId: categoria.id,
-    subcategoriaId: subcategoria ? subcategoria.id : null,
+    subcategoriaId: null,
     colorId: colorIds[0],
     precio: Number(datos.precio),
     precioMayor: Number(datos.precioMayor) > 0 ? Math.min(Number(datos.precioMayor), Number(datos.precio)) : null,
     costo: Number(datos.costo),
     stock: Math.max(0, parseInt(datos.stock, 10) || 0),
-    talles: listaDeTalles(datos.talles).join(",") || null,
+    talles: null,
     etiqueta: String(datos.etiqueta || "").trim() || null,
     resumen: String(datos.resumen || "").trim().slice(0, 255) || null,
     descripcion: String(datos.descripcion || "").replace(/\r\n?/g, "\n").trim().slice(0, 4000) || null,

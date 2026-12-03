@@ -1,6 +1,6 @@
 <%# Tarjeta de producto: precio minorista y por mayor. Recibe p (producto); opcional indice y grupoCampo %>
 <% const esFav = (locals.favoritosIds || []).includes(p.id); const agotado = p.stock <= 0; const off = p.precio > p.precioMayor ? Math.round((1 - p.precioMayor / p.precio) * 100) : 0; %>
-<article class="tarjeta mt-card" data-id="<%= p.id %>" data-precio="<%= p.precio %>" data-grupo="<%= (locals.grupoCampo === 'categoria') ? p.categoria : p.subcategoriaSlug %>" data-colores="<%= p.colores.map(c => c.valor).join(',') %>" data-talles="<%= p.talles.join(',') %>" data-stock="<%= p.stock > 0 ? 1 : 0 %>">
+<article class="tarjeta mt-card" data-id="<%= p.id %>" data-precio="<%= p.precio %>" data-grupo="<%= (locals.grupoCampo === 'categoria') ? p.categoria : '' %>" data-stock="<%= p.stock > 0 ? 1 : 0 %>">
   <% if (agotado) { %><span class="mt-card__promo mt-card__promo--gris">Sin stock</span><% } else if (p.etiqueta) { %><span class="mt-card__promo"><%= p.etiqueta %></span><% } else if (off >= 30) { %><span class="mt-card__promo">Promo</span><% } %>
   <button type="button" class="mt-card__fav" data-fav="<%= p.id %>" aria-pressed="<%= esFav %>" aria-label="Guardar en favoritos">
     <svg viewBox="0 0 24 24" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg>
@@ -12,11 +12,7 @@
   <h3 class="tarjeta__nombre"><a href="/producto/<%= p.id %>"><%= p.nombre %></a></h3>
   <div class="precios-mt">
     <div><b><%= precioCorto(p.precio) %></b><small>Minorista</small></div>
-    <div class="precios-mt__mayor"><b><%= precioCorto(p.precioMayor) %></b><small>Mayorista<% if (off) { %> · -<%= off %>%<% } %></small></div>
+    <div class="precios-mt__mayor"><b><%= precioCorto(p.precioMayor) %></b><small>Mayorista</small></div>
   </div>
-  <% if (!agotado && ((p.colores || []).length > 1 || (p.talles || []).length)) { %>
-    <a href="/producto/<%= p.id %>" class="mt-add"><%- ico("carrito") %><%= (p.colores || []).length > 1 ? 'Elegir color' : 'Elegir talle' %></a>
-  <% } else { %>
-    <button type="button" class="mt-add" data-agregar="<%= p.id %>" <%= agotado ? 'disabled' : '' %>><% if (agotado) { %>Sin stock<% } else { %><%- ico("carrito") %>Agregar al carrito<% } %></button>
-  <% } %>
+  <button type="button" class="mt-add" data-agregar="<%= p.id %>" <%= agotado ? 'disabled' : '' %>><% if (agotado) { %>Sin stock<% } else { %><%- ico("carrito") %>Agregar al carrito<% } %></button>
 </article>

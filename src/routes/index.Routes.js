@@ -43,23 +43,14 @@ router.get("/", async (req, res) => {
 
 // ── LISTADOS DE PRODUCTOS ──────────────────────────────────
 // Cada categoría del menú tiene su página con sus propios filtros
-// (subcategorías, colores y precio): /categoria/remeras?sub=oversize
+// (precio y stock): /categoria/computacion
 // El buscador muestra resultados de todas: /buscar?q=bermuda
-
-// Arma la lista de colores con cuántos productos tiene cada uno (solo los que hay)
-async function coloresDe(productos) {
-  const colores = await productoService.colores();
-  return colores
-    .map((c) => ({ ...c, cantidad: productos.filter((p) => p.colores.some((x) => x.valor === c.valor)).length }))
-    .filter((c) => c.cantidad > 0);
-}
 
 router.get("/categoria/:slug", async (req, res, next) => {
   const categoria = await categoriaService.porSlug(req.params.slug);
   if (!categoria) return next(); // → página no encontrada
 
   const productos = await productoService.listar({ categoriaId: categoria.id });
-  const subElegida = categoria.subcategorias.find((s) => s.slug === req.query.sub) || null;
 
   res.render("catalogo", {
     titulo: categoria.nombre,
@@ -69,21 +60,8 @@ router.get("/categoria/:slug", async (req, res, next) => {
     busqueda: "",
     categoria,
     productos,
-    colores: await coloresDe(productos),
-    // Filtro propio de la sección: sus subcategorías (solo las que tienen productos)
-    grupo: {
-      titulo: "Tipo",
-      campo: "sub",
-      opciones: categoria.subcategorias
-        .map((s) => ({
-          valor: s.slug,
-          nombre: s.nombre,
-          cantidad: productos.filter((p) => p.subcategoriaId === s.id).length,
-          marcado: subElegida?.id === s.id,
-        }))
-        .filter((o) => o.cantidad > 0),
-    },
-    subElegida,
+    grupo: { titulo: "Tipo", campo: "sub", opciones: [] },
+    subElegida: null,
   });
 });
 
@@ -100,7 +78,6 @@ router.get("/buscar", async (req, res) => {
     busqueda,
     categoria: null,
     productos,
-    colores: await coloresDe(productos),
     grupo: {
       titulo: "Categoría",
       campo: "categoria",
@@ -124,7 +101,6 @@ router.get("/productos", async (req, res) => {
     busqueda: "",
     categoria: { nombre: "Todos los productos" },
     productos,
-    colores: await coloresDe(productos),
     grupo: {
       titulo: "Categoría",
       campo: "categoria",
