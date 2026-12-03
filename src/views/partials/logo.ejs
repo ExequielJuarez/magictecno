@@ -1,2 +1,4 @@
-<%# Logo MTEK Mercadotekno. Rojo para fondo claro; con blanco: true, blanco para fondo oscuro o rojo %>
-<span class="marca-img <%= locals.clase || '' %>" role="img" aria-label="MTEK Mercadotekno"><img src="/img/marca/logo-mtek-<%= locals.blanco ? 'blanco' : 'rojo' %>.png" alt="" width="720" height="241"></span>
+<%# Logo MTEK Mercadotekno. Rojo para fondo claro; con blanco: true, blanco para fondo rojo;
+    con borde: true, rojo con borde blanco para fondo oscuro (pie de página) %>
+<% const variante = locals.borde ? 'rojo-borde' : locals.blanco ? 'blanco' : 'rojo'; %>
+<span class="marca-img <%= locals.clase || '' %>" role="img" aria-label="MTEK Mercadotekno"><img src="/img/marca/logo-mtek-<%= variante %>.png" alt="" width="<%= locals.borde ? 760 : 720 %>" height="<%= locals.borde ? 252 : 241 %>"></span>

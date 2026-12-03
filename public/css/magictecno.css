@@ -275,7 +275,8 @@ html.cats-abiertas, html.cats-abiertas body { overflow: hidden; }
 .mt-footer__grilla > div { display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
 .mt-footer b { color: #fff; font-size: 14px; margin-bottom: 4px; }
 .mt-footer a:hover { color: #fff; text-decoration: underline; }
-.mt-footer__logo { --logo-w: 170px; margin-bottom: 6px; }
+.mt-footer__logo { --logo-w: 200px; margin-bottom: 6px; }
+.mt-footer__logo .marca-img { aspect-ratio: 760 / 252; }
 .mt-footer p { line-height: 1.6; max-width: 360px; }
 .mt-footer__redes { display: flex; gap: 14px; font-weight: 800; color: #fff; }
 .mt-footer__arrep { color: #ff8a85; font-weight: 800; }
@@ -517,11 +518,9 @@ html.cats-abiertas, html.cats-abiertas body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .mt-top .mt-top__rota > span { transition: none; transform: none; } }
 @media (max-width: 380px) { .mt-top .mt-top__rota > span { font-size: 11px; } }
 
-/* Franja de Instagram en un solo azul; logo del pie sin fondo con borde blanco */
+/* Franja de Instagram en un solo color; logo del pie sin fondo (la imagen ya trae el borde blanco) */
 .mt-news { background: var(--blue); color: #fff; }
 .mt-footer__logo { padding: 0; background: none; border-radius: 0; }
-.mt-footer__logo img { display: block; width: 170px; height: auto;
-  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff); }
 
 /* Chips de filtros: que se deslicen dentro del ancho de la pantalla (sin desbordar) */
 .barra-filtros__chips { flex: 1 1 auto; min-width: 0; max-width: 100%; }
