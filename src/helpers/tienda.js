@@ -14,15 +14,15 @@ module.exports = function datosTienda() {
   const sucursales = require("../data/sucursales").map((s) => ({ ...s, mapa: s.mapa || linkMapa(s.direccion) }));
   return {
     sucursales,
-    nombre: "Magic Tecno",
-    usuario: "@magictecno.sgo",
+    nombre: "MTEK Mercadotekno",
+    usuario: "@mercadotekno",
     razonSocial: e.TIENDA_RAZON_SOCIAL || "",
     cuit: e.TIENDA_CUIT || "",
     direccion: e.TIENDA_DIRECCION || "Buenos Aires 37, Santiago del Estero",
     telefono: e.TIENDA_TELEFONO || "",
     email: e.TIENDA_EMAIL || "",
     whatsapp: limpiarWhatsapp(e.TIENDA_WHATSAPP || "5493855778642"),
-    instagram: e.TIENDA_INSTAGRAM || "https://www.instagram.com/magictecno.sgo/",
+    instagram: e.TIENDA_INSTAGRAM || "https://www.instagram.com/mercadotekno/",
     mapa: e.TIENDA_MAPA_URL || sucursales[0].mapa,
     horarios: e.TIENDA_HORARIOS || "Consultá horarios por WhatsApp",
     facebook: e.TIENDA_FACEBOOK || "https://www.facebook.com/MagicKidsJugueteria/",

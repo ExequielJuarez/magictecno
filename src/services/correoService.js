@@ -29,7 +29,7 @@ function obtenerTransporte() {
   return transporte;
 }
 
-const TIENDA = () => "Magic Tecno";
+const TIENDA = () => "MTEK Mercadotekno";
 
 const ASUNTOS = {
   login: "Tu código para entrar",
@@ -45,11 +45,11 @@ function plantilla(codigo, motivo, minutos) {
   }[motivo];
   const texto = `${intro}\n\n${codigo}\n\nVence en ${minutos} minutos. Si no lo pediste, ignorá este email.\n\n${TIENDA()}`;
   const html = `
-  <div style="font-family:Arial,Helvetica,sans-serif;max-width:460px;margin:0 auto;padding:32px 24px;color:#2b1810;background:#faf5ee">
-    <p style="font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#b0692b;margin:0 0 16px">${TIENDA()}</p>
+  <div style="font-family:Arial,Helvetica,sans-serif;max-width:460px;margin:0 auto;padding:32px 24px;color:#151515;background:#f4f4f4">
+    <p style="font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#b51a18;font-weight:bold;margin:0 0 16px">${TIENDA()}</p>
     <p style="font-size:16px;line-height:1.5;margin:0 0 20px">${intro}</p>
-    <p style="font-size:34px;font-weight:bold;letter-spacing:.3em;margin:0 0 20px;padding:16px;background:#fffdfa;border:1px solid #e8dccd;text-align:center">${codigo}</p>
-    <p style="font-size:13px;color:#7d6455;line-height:1.5;margin:0">Vence en ${minutos} minutos. Si no lo pediste, ignorá este email: nadie puede entrar sin el código.</p>
+    <p style="font-size:34px;font-weight:bold;letter-spacing:.3em;margin:0 0 20px;padding:16px;background:#ffffff;border:2px solid #b51a18;text-align:center">${codigo}</p>
+    <p style="font-size:13px;color:#6e6e6e;line-height:1.5;margin:0">Vence en ${minutos} minutos. Si no lo pediste, ignorá este email: nadie puede entrar sin el código.</p>
   </div>`;
   return { texto, html };
 }

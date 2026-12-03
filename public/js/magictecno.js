@@ -1,4 +1,4 @@
-// Magic Tecno: menú lateral de categorías (con "Ver todas"), tarjetas de
+// MTEK Mercadotekno: menú lateral de categorías (con "Ver todas"), tarjetas de
 // categoría desplegables y botón "Agregar al carrito" de las tarjetas.
 (() => {
   const { $, $$, toast, pedir, contadorCarrito } = window.TL;

@@ -17,7 +17,7 @@
 %>
 <div class="pos">
   <nav class="pos-lado" aria-label="Caja">
-    <a href="/caja" class="pos-lado__logo" aria-label="Magic Tecno · Vender"><img src="/img/logo-magictecno-sin-fondo.png" alt="" width="770" height="500"></a>
+    <a href="/caja" class="pos-lado__logo" aria-label="MTEK Mercadotekno · Vender"><img src="/img/marca/logo-mtek-blanco.png" alt="" width="720" height="241"></a>
     <% enlaces.forEach(([k, url, texto]) => { %>
       <a href="<%= url %>" class="pos-lado__item <%= secC === k ? 'on' : '' %>" <%- secC === k ? 'aria-current="page"' : '' %>>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><%- icoPos[k] %></svg>
@@ -27,7 +27,7 @@
   </nav>
   <div class="pos-cuerpo">
     <header class="pos-top">
-      <span class="pos-top__tienda">Magic Tecno</span>
+      <span class="pos-top__tienda">MTEK Mercadotekno</span>
       <% if (locals.caja && caja.estado === 'abierta') { %><span class="pos-top__caja">Caja #<%= caja.id %> abierta</span><% } %>
       <span class="pos-top__usuario"><b><%= usuario.nombre %> <%= usuario.apellido || '' %></b><small><%= esAdminCaja ? 'Administrador' : 'Cajero' %></small></span>
       <form action="/logout" method="POST"><button type="submit" class="pos-top__salir">Salir</button></form>

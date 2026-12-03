@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= titulo %> | Magic Tecno</title>
+  <title><%= titulo %> | MTEK Mercadotekno</title>
   <style>
     @page { size: 80mm auto; margin: 4mm; }
     * { box-sizing: border-box; }
@@ -20,15 +20,16 @@
     .tot td { font-size: 16px; font-weight: bold; padding-top: 4px; }
     .anulada { margin: 6px 0; padding: 4px; border: 2px solid #000; text-align: center; font-weight: bold; }
     .acciones { display: flex; gap: 8px; justify-content: center; margin-top: 14px; font-family: system-ui, sans-serif; }
-    .acciones button { padding: 9px 16px; border: 0; border-radius: 999px; background: #e6197d; color: #fff; font-weight: 700; cursor: pointer; }
-    .acciones button + button { background: #0f2a5c; }
+    .acciones button { padding: 9px 16px; border: 0; border-radius: 999px; background: #b51a18; color: #fff; font-weight: 700; cursor: pointer; }
+    .acciones button + button { background: #141414; }
     @media print { body { padding: 0; background: #fff; } .t { width: auto; padding: 0; } .acciones { display: none; } }
   </style>
 </head>
 <body>
   <div class="t">
     <div class="c">
-      <h1>MAGIC TECNO</h1>
+      <h1>MTEK</h1>
+      <p><b>MERCADOTEKNO</b></p>
       <% if (tienda.razonSocial) { %><p><%= tienda.razonSocial %></p><% } %>
       <% if (tienda.cuit) { %><p>CUIT <%= tienda.cuit %></p><% } %>
       <p><%= tienda.direccion %></p>

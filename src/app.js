@@ -21,7 +21,7 @@ const host = process.env.HOST || "0.0.0.0";
 
 app.use(express.static(path.join(__dirname, "../public")));
 // Navegadores que piden /favicon.ico igual reciben el ícono
-app.get("/favicon.ico", (req, res) => res.redirect(301, "/img/favicon.svg"));
+app.get("/favicon.ico", (req, res) => res.redirect(301, "/img/marca/favicon-mtek.png"));
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(methodOverride("_method"));

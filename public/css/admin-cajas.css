@@ -36,7 +36,7 @@
 .ac-empleados li + li { border-top: 1px solid var(--linea); }
 .ac-empleado__dato { display: flex; align-items: center; gap: 12px; }
 .ac-empleado__dato div { display: grid; gap: 2px; }
-.ac-inicial { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--blue, #1e9be8); color: #fff; font-weight: 800; text-transform: uppercase; }
+.ac-inicial { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--blue, #3a3a3a); color: #fff; font-weight: 800; text-transform: uppercase; }
 .ac-empleado__acc { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; font-size: 13px; }
 .ac-empleado__acc form { margin: 0; }
 .ac-clave summary { cursor: pointer; list-style: none; }
@@ -55,7 +55,7 @@ button.enlace { background: none; border: 0; padding: 0; font: inherit; font-wei
 .ac-dia { padding: 0; overflow: hidden; margin-bottom: 14px; }
 .ac-dia__cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 16px; padding: 14px 16px; border-bottom: 1px solid var(--linea); }
 .ac-dia__cab h2 { margin: 0; font-size: 16px; font-weight: 800; }
-.ac-dia__cab h2 a:hover { color: var(--pink, #e6197d); }
+.ac-dia__cab h2 a:hover { color: var(--pink, #b51a18); }
 .ac-dia__cab .apagado { font-size: 13px; }
 .ac-paginas { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 6px 0 20px; }
 

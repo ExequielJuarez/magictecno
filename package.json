@@ -12,7 +12,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "Tienda online de Magic Tecno (juguetería y computación, precio por mayor desde 3 unidades)",
+  "description": "Tienda online de MTEK Mercadotekno (juguetería y computación, precio por mayor desde 3 unidades)",
   "dependencies": {
     "@zxing/library": "^0.21.3",
     "bcryptjs": "^3.0.3",

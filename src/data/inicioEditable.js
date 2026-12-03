@@ -112,7 +112,7 @@ const SECCIONES = {
     campos: {
       etiqueta: etiquetaSeccion("En el sillón"),
       titulo: tituloSeccion("Así se ve *OneBarber*"),
-      redTexto: texto("Link a redes", "@magictecno.sgo", 30, { ancho: "medio" }),
+      redTexto: texto("Link a redes", "@mercadotekno", 30, { ancho: "medio" }),
       redLink: link("A dónde lleva", "https://www.instagram.com/"),
       fotos: {
         tipo: "lista",

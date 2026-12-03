@@ -12,7 +12,7 @@
     </div>
     <div class="mt-news__btns">
       <a class="mt-btn mt-btn--blanco" href="<%= t.instagram %>" target="_blank" rel="noopener"><%- ico("instagram") %>Ver Instagram</a>
-      <a class="mt-btn mt-btn--wa" href="<%= t.whatsapp %>?text=<%= encodeURIComponent('Hola Magic Tecno! Quiero hacer una consulta') %>" target="_blank" rel="noopener"><%- ico("chat") %>WhatsApp</a>
+      <a class="mt-btn mt-btn--wa" href="<%= t.whatsapp %>?text=<%= encodeURIComponent('Hola MTEK! Quiero hacer una consulta') %>" target="_blank" rel="noopener"><%- ico("chat") %>WhatsApp</a>
     </div>
   </div>
 </section>
@@ -20,7 +20,7 @@
 <footer class="mt-footer">
   <div class="mt-wrap mt-footer__grilla">
     <div>
-      <a href="/" class="mt-footer__logo" aria-label="Magic Tecno — Inicio"><img src="/img/logo-magictecno-sin-fondo.png" alt="Magic Tecno" width="770" height="500" loading="lazy"></a>
+      <a href="/" class="mt-footer__logo" aria-label="MTEK Mercadotekno — Inicio"><%- include('logo', { blanco: true }) %></a>
       <p>Tu tienda mayorista y minorista de confianza. Juguetería, computación, audio, bazar, electrodomésticos y mucho más. Desde 3 unidades, iguales o surtidas, pagás precio por mayor.</p>
       <div class="mt-footer__redes">
         <% if (t.instagram) { %><a href="<%= t.instagram %>" target="_blank" rel="noopener">Instagram</a><% } %>
@@ -50,7 +50,7 @@
     </div>
   </div>
   <div class="mt-footer__copy">
-    © <%= new Date().getFullYear() %> Magic Tecno<% if (t.razonSocial) { %> · <%= t.razonSocial %><% if (t.cuit) { %> · CUIT <%= t.cuit %><% } %><% } %> · Todos los derechos reservados ·
+    © <%= new Date().getFullYear() %> MTEK Mercadotekno<% if (t.razonSocial) { %> · <%= t.razonSocial %><% if (t.cuit) { %> · CUIT <%= t.cuit %><% } %><% } %> · Todos los derechos reservados ·
     <a href="https://www.argentina.gob.ar/produccion/defensadelconsumidor/formulario" target="_blank" rel="noopener">Defensa de las y los consumidores</a>
     <% if (t.dataFiscal) { %> · <a href="<%= t.dataFiscal %>" target="_blank" rel="noopener">Data fiscal</a><% } %>
   </div>
@@ -66,7 +66,7 @@
 </nav>
 
 <% if (t.whatsapp) { %>
-<a href="<%= t.whatsapp %>?text=<%= encodeURIComponent('Hola Magic Tecno! Quiero hacer una consulta') %>" class="whatsapp" aria-label="Escribinos por WhatsApp" target="_blank" rel="noopener">
+<a href="<%= t.whatsapp %>?text=<%= encodeURIComponent('Hola MTEK! Quiero hacer una consulta') %>" class="whatsapp" aria-label="Escribinos por WhatsApp" target="_blank" rel="noopener">
   <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3a9 9 0 00-7.8 13.5L3 21l4.6-1.2A9 9 0 1012 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.3-2.3l.8-1-1-2L9.5 8z" fill="currentColor"/></svg>
 </a>
 <% } %>

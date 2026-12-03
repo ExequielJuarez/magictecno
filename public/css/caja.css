@@ -9,8 +9,8 @@
   --pos-lado: #2b2f36;
   --pos-lado-2: #383d46;
   --pos-cab: #50565f;
-  --pos-azul: #1f5fd6;
-  --pos-azul-osc: #13284f;
+  --pos-azul: #b51a18; /* rojo MTEK */
+  --pos-azul-osc: #141414;
   --pos-naranja: #f5a623;
   --pos-naranja-2: #e09412;
   --pos-verde: #1f9d4c;
@@ -33,8 +33,8 @@ body:has(.pos) { background: var(--pos-fondo); padding-top: 0; }
 /* ── Armazón ── */
 .pos { display: grid; grid-template-columns: 96px minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
 .pos-lado { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 10px 8px; background: var(--pos-lado); }
-.pos-lado__logo { display: grid; place-items: center; height: 64px; margin-bottom: 8px; border-radius: 6px; background: #fff; }
-.pos-lado__logo img { width: 70px; height: auto; }
+.pos-lado__logo { display: grid; place-items: center; height: 64px; margin-bottom: 8px; border-radius: 6px; background: var(--pos-azul); }
+.pos-lado__logo img { width: 72px; height: auto; }
 .pos-lado__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 78px; padding: 8px 4px; border-radius: 6px; color: #c9ccd2; font-size: 14px; font-weight: 600; text-align: center; transition: background 0.12s, color 0.12s; }
 .pos-lado__item svg { width: 32px; height: 32px; }
 .pos-lado__item:hover { background: var(--pos-lado-2); color: #fff; }
@@ -83,7 +83,7 @@ body:has(.pos) { background: var(--pos-fondo); padding-top: 0; }
 
 /* ── Campos ── */
 .pos-input { width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid #b9bcc2; border-radius: 4px; background: #fff; font-family: inherit; font-size: 20px; color: var(--pos-texto); }
-.pos-input:focus { outline: none; border-color: var(--pos-azul); box-shadow: 0 0 0 3px rgba(31, 95, 214, 0.18); }
+.pos-input:focus { outline: none; border-color: var(--pos-azul); box-shadow: 0 0 0 3px rgba(181, 26, 24, 0.18); }
 select.pos-input { cursor: pointer; }
 .pos-input--buscar { font-size: 22px; min-height: 58px; }
 .pos-input--grande { font-size: 28px; min-height: 64px; font-weight: 700; }

@@ -9,9 +9,22 @@
 
 <div class="mt-wrap mt-page">
   <%# ─────── Portada ─────── %>
-  <section class="mt-banner" id="mayor">
-    <h1 class="sr-only">Magic Tecno: precio mayorista desde 3 unidades en todos los productos</h1>
-    <a href="#catalogo" aria-label="Ver productos"><img src="/img/inicio/banner-mayorista.webp" alt="Magic Tecno: precio mayorista desde 3 unidades en todos los productos" width="1774" height="887" fetchpriority="high"></a>
+  <section class="mt-portada" id="mayor">
+    <div class="mt-portada__txt">
+      <%- include('partials/logo', { blanco: true, clase: 'mt-portada__logo' }) %>
+      <h1><span class="sr-only">MTEK Mercadotekno: </span>Precio mayorista <em>desde 3 unidades</em></h1>
+      <p>Iguales o surtidas, en todos los productos. Computación, audio, celulares, bazar, juguetería y mucho más.</p>
+      <div class="mt-portada__btns">
+        <a href="#catalogo" class="mt-btn mt-btn--blanco">Ver productos</a>
+        <a href="<%= tienda.instagram %>" class="mt-btn mt-btn--borde" target="_blank" rel="noopener"><%= tienda.usuario %></a>
+      </div>
+    </div>
+    <% const fotos = (locals.heroFotos || []).filter(Boolean).slice(0, 3); %>
+    <% if (fotos.length) { %>
+      <div class="mt-portada__fotos" aria-hidden="true">
+        <% fotos.forEach((f, i) => { %><span class="mt-portada__foto mt-portada__foto--<%= i + 1 %>"><img src="<%= f %>" alt="" <%= i === 0 ? 'fetchpriority=high' : 'loading=lazy' %>></span><% }) %>
+      </div>
+    <% } %>
   </section>
 
   <%# ─────── Ofertas: los de mayor diferencia por mayor ─────── %>
