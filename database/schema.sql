@@ -475,3 +475,56 @@ INSERT INTO tarjeta_cuotas (tarjeta_id, cuotas, recargo) VALUES
   (4, 1, 0), (4, 2, 0), (4, 3, 10), (4, 4, 10), (4, 5, 20), (4, 6, 20), (4, 7, 20), (4, 8, 20), (4, 9, 30), (4, 10, 30), (4, 11, 40), (4, 12, 40),
   (5, 1, 0), (5, 2, 0), (5, 3, 10), (5, 4, 10), (5, 5, 20), (5, 6, 20), (5, 7, 20), (5, 8, 20), (5, 9, 30), (5, 10, 30), (5, 11, 40), (5, 12, 40),
   (6, 1, 0), (6, 2, 0), (6, 3, 10), (6, 4, 10), (6, 5, 20), (6, 6, 20), (6, 7, 20), (6, 8, 20), (6, 9, 30), (6, 10, 30), (6, 11, 40), (6, 12, 40);
+
+-- Clientes (cuenta corriente a mano) y proveedores
+CREATE TABLE IF NOT EXISTS clientes (
+  id             INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  nombre         VARCHAR(120)  NOT NULL,
+  documento      VARCHAR(20)   NULL COMMENT 'DNI o CUIT',
+  calle          VARCHAR(120)  NULL,
+  numero         VARCHAR(10)   NULL,
+  localidad      VARCHAR(80)   NULL,
+  provincia      VARCHAR(80)   NULL,
+  codigo_postal  VARCHAR(10)   NULL,
+  celular        VARCHAR(30)   NULL,
+  telefono       VARCHAR(30)   NULL,
+  email          VARCHAR(120)  NULL,
+  nota           VARCHAR(500)  NULL,
+  creado_en      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_clientes_nombre (nombre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS cliente_movimientos (
+  id          INT UNSIGNED          NOT NULL AUTO_INCREMENT,
+  cliente_id  INT UNSIGNED          NOT NULL,
+  tipo        ENUM('deuda', 'pago') NOT NULL COMMENT 'deuda: lo que se lleva sin pagar · pago: lo que va pagando',
+  monto       DECIMAL(12, 2)        NOT NULL,
+  detalle     VARCHAR(200)          NULL,
+  usuario_id  INT UNSIGNED          NULL,
+  creado_en   DATETIME              NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_cliente_mov_cliente (cliente_id, creado_en),
+  CONSTRAINT fk_cliente_mov_cliente FOREIGN KEY (cliente_id) REFERENCES clientes (id)
+    ON UPDATE CASCADE ON DELETE CASCADE,
+  CONSTRAINT fk_cliente_mov_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+    ON UPDATE CASCADE ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS proveedores (
+  id             INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  nombre         VARCHAR(120)  NOT NULL,
+  documento      VARCHAR(20)   NULL COMMENT 'CUIT',
+  calle          VARCHAR(120)  NULL,
+  numero         VARCHAR(10)   NULL,
+  localidad      VARCHAR(80)   NULL,
+  provincia      VARCHAR(80)   NULL,
+  codigo_postal  VARCHAR(10)   NULL,
+  celular        VARCHAR(30)   NULL,
+  telefono       VARCHAR(30)   NULL,
+  email          VARCHAR(120)  NULL,
+  nota           VARCHAR(500)  NULL,
+  creado_en      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_proveedores_nombre (nombre)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

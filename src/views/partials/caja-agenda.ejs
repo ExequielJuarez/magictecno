@@ -1,0 +1,58 @@
+<%# Lista de clientes o proveedores (búsqueda, tabla de a 10 y páginas). Recibe: tipo, titulo, nombreTipo, docLabel %>
+<%
+  const esClientes = tipo === 'clientes';
+  const urlPag = (p) => '/caja/' + tipo + '?' + new URLSearchParams({ ...(texto ? { q: texto } : {}), pagina: p });
+  const ocultos = '<input type="hidden" name="q" value="' + escapeHtml(texto) + '"><input type="hidden" name="pagina" value="' + pagina + '">';
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); }
+%>
+<main class="pos-centro pos-centro--ancho">
+  <section class="pos-panel">
+    <header class="pos-panel__cab">
+      <h2><%= titulo %></h2>
+      <div class="pos-panel__btns"><button type="button" class="pos-btn" data-ficha>+ Agregar</button></div>
+    </header>
+    <form class="pos-buscar" method="GET" action="/caja/<%= tipo %>" role="search">
+      <input class="pos-input pos-input--buscar" type="search" name="q" value="<%= texto %>" placeholder="Búsqueda: nombre, <%= docLabel %> o número" aria-label="Buscar <%= titulo.toLowerCase() %>" autocomplete="off">
+      <button type="submit" class="pos-btn pos-btn--oscuro">Buscar</button>
+      <% if (texto) { %><a class="pos-btn pos-btn--gris" href="/caja/<%= tipo %>">Limpiar</a><% } %>
+    </form>
+    <div class="pos-tabla-env pos-tabla-env--lista">
+      <table class="pos-tabla pos-tabla--agenda">
+        <thead><tr><th class="pos-col-acc">Acción</th><th>Id</th><th>Nombre</th><th><%= docLabel %></th><% if (esClientes) { %><th>Cuenta corriente</th><% } else { %><th>Teléfono</th><% } %></tr></thead>
+        <tbody>
+          <% lista.forEach(f => { %>
+            <tr>
+              <td class="pos-col-acc">
+                <div class="pos-acc">
+                  <form method="POST" action="/caja/<%= tipo %>/<%= f.id %>/borrar" data-confirmar="¿Borrar a <%= f.nombre %>?<%= esClientes && f.movimientos ? ' También se borra su cuenta corriente.' : '' %> No se puede deshacer.">
+                    <%- ocultos %><button type="submit" class="pos-btn pos-btn--accion pos-btn--rojo" title="Borrar">Borrar</button>
+                  </form>
+                  <button type="button" class="pos-btn pos-btn--accion" data-ficha="<%= JSON.stringify(f) %>" title="Editar datos">Editar</button>
+                  <% if (esClientes) { %><a class="pos-btn pos-btn--accion pos-btn--gris" href="/caja/clientes/<%= f.id %>" title="Cuenta corriente">Cuenta</a><% } %>
+                </div>
+              </td>
+              <td><%= f.id %></td>
+              <td><b><%= f.nombre %></b><% if (f.localidad) { %><br><small><%= f.localidad %></small><% } %></td>
+              <td><%= f.documento || '—' %></td>
+              <% if (esClientes) { %>
+                <td class="<%= f.saldo > 0 ? 'pos-neg' : '' %>"><%= !f.movimientos ? 'Sin cuenta corriente' : 'Cuenta corriente ' + precioCaja(f.saldo) %></td>
+              <% } else { %>
+                <td><%= f.celular || f.telefono || '—' %></td>
+              <% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!lista.length) { %><p class="pos-vacio"><%= texto ? 'No hay resultados para “' + texto + '”.' : 'Todavía no hay ' + titulo.toLowerCase() + ' cargados. Tocá “+ Agregar”.' %></p><% } %>
+    </div>
+    <footer class="pos-pie">
+      <span>Mostrando <%= desde %> a <%= hasta %> de <%= total %> <%= total === 1 ? 'entrada' : 'entradas' %></span>
+      <div class="pos-pie__btns">
+        <% if (pagina > 1) { %><a class="pos-btn pos-btn--gris" href="<%= urlPag(pagina - 1) %>">◀ Anterior</a><% } else { %><button type="button" class="pos-btn pos-btn--gris" disabled>◀ Anterior</button><% } %>
+        <span class="pos-pie__pag"><%= pagina %> / <%= paginas %></span>
+        <% if (pagina < paginas) { %><a class="pos-btn pos-btn--gris" href="<%= urlPag(pagina + 1) %>">Siguiente ▶</a><% } else { %><button type="button" class="pos-btn pos-btn--gris" disabled>Siguiente ▶</button><% } %>
+      </div>
+    </footer>
+  </section>
+</main>
+<%- include('caja-ficha', { tipo, nombreTipo, docLabel, texto, pagina }) %>

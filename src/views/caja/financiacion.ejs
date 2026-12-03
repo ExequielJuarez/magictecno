@@ -1,0 +1,52 @@
+<%- include('../partials/head') %>
+<%- include('../partials/caja-inicio') %>
+<main class="pos-centro pos-centro--ancho">
+  <section class="pos-panel">
+    <header class="pos-panel__cab">
+      <h2>Financiación</h2>
+      <% if (esAdminCaja) { %><div class="pos-panel__btns"><a class="pos-btn" href="/admin/tarjetas">Agregar o editar</a></div><% } %>
+    </header>
+    <div class="pos-tabla-env pos-tabla-env--lista">
+      <table class="pos-tabla pos-tabla--agenda">
+        <thead><tr><th class="pos-col-acc">Acción</th><th>Id</th><th>Descripción</th><th>Tipo</th><th>Cuotas</th><th>Estado</th></tr></thead>
+        <tbody>
+          <% tarjetas.forEach(t => { %>
+            <tr class="<%= t.activa ? '' : 'pos-apagada' %>">
+              <td class="pos-col-acc"><button type="button" class="pos-btn pos-btn--accion" data-abrir="#posCuotas-<%= t.id %>">Ver cuotas</button></td>
+              <td><%= t.id %></td>
+              <td><b>TARJETA <%= t.nombre.toUpperCase() %></b></td>
+              <td>Porcentaje</td>
+              <td><%= t.cuotas.length ? 'Hasta ' + Math.max(...t.cuotas.map(c => c.cuotas)) : '—' %></td>
+              <td><%= t.activa ? 'Activa' : 'Pausada' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!tarjetas.length) { %><p class="pos-vacio">No hay tarjetas cargadas.</p><% } %>
+    </div>
+    <footer class="pos-pie">
+      <span>Mostrando <%= tarjetas.length %> <%= tarjetas.length === 1 ? 'entrada' : 'entradas' %></span>
+      <% if (!esAdminCaja) { %><span>Los recargos los cambia el administrador.</span><% } %>
+    </footer>
+  </section>
+</main>
+
+<% tarjetas.forEach(t => { %>
+  <dialog class="pos-modal pos-modal--chico" id="posCuotas-<%= t.id %>" aria-labelledby="posCuotasT-<%= t.id %>">
+    <div class="pos-modal__cab"><h2 id="posCuotasT-<%= t.id %>">Tarjeta <%= t.nombre %></h2><button type="button" class="pos-btn pos-btn--gris pos-btn--accion" data-cerrar>✕</button></div>
+    <div class="pos-modal__cuerpo">
+      <table class="pos-tabla pos-tabla--chica">
+        <thead><tr><th>Cuotas</th><th class="num">Recargo</th></tr></thead>
+        <tbody>
+          <% t.cuotas.forEach(c => { %><tr><td><%= c.cuotas %> <%= c.cuotas === 1 ? 'cuota' : 'cuotas' %></td><td class="num"><%= c.recargo ? '+' + String(c.recargo).replace('.', ',') + '%' : 'Sin recargo' %></td></tr><% }) %>
+        </tbody>
+      </table>
+      <% if (!t.cuotas.length) { %><p class="pos-vacio">Sin cuotas cargadas.</p><% } %>
+    </div>
+    <div class="pos-modal__pie">
+      <% if (esAdminCaja) { %><a class="pos-btn pos-btn--gris" href="/admin/tarjetas">Editar en el panel</a><% } %>
+      <button type="button" class="pos-btn" data-cerrar>Cerrar</button>
+    </div>
+  </dialog>
+<% }) %>
+<%- include('../partials/caja-fin') %>

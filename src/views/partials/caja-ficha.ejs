@@ -1,0 +1,25 @@
+<%# Ventana para agregar o editar un cliente o proveedor. Recibe: tipo ('clientes'|'proveedores'), nombreTipo, docLabel, texto, pagina.
+    caja.js la abre con data-ficha (nuevo) o data-ficha='{...}' (editar) y cambia el título y la dirección del formulario. %>
+<dialog class="pos-modal" id="posFicha" aria-labelledby="posFichaTitulo" data-base="/caja/<%= tipo %>" data-nombre="<%= nombreTipo %>">
+  <form method="POST" action="/caja/<%= tipo %>">
+    <div class="pos-modal__cab"><h2 id="posFichaTitulo">Agregar <%= nombreTipo %></h2><button type="button" class="pos-btn pos-btn--gris pos-btn--accion" data-cerrar aria-label="Cerrar">✕</button></div>
+    <div class="pos-modal__cuerpo pos-ficha">
+      <input type="hidden" name="q" value="<%= texto %>"><input type="hidden" name="pagina" value="<%= pagina %>">
+      <label class="pos-campo pos-ficha__nombre"><span>Nombre</span><input class="pos-input" name="nombre" maxlength="120" required placeholder="Nombre"></label>
+      <label class="pos-campo"><span><%= docLabel %></span><input class="pos-input" name="documento" maxlength="20" inputmode="numeric" placeholder="<%= docLabel %>"></label>
+      <label class="pos-campo pos-ficha__calle"><span>Calle</span><input class="pos-input" name="calle" maxlength="120" placeholder="Calle"></label>
+      <label class="pos-campo"><span>Número</span><input class="pos-input" name="numero" maxlength="10" placeholder="Número"></label>
+      <label class="pos-campo"><span>Localidad</span><input class="pos-input" name="localidad" maxlength="80" placeholder="Localidad"></label>
+      <label class="pos-campo"><span>Provincia</span><input class="pos-input" name="provincia" maxlength="80" placeholder="Provincia"></label>
+      <label class="pos-campo"><span>Código postal</span><input class="pos-input" name="codigoPostal" maxlength="10" placeholder="Código postal"></label>
+      <label class="pos-campo"><span>Celular</span><input class="pos-input" name="celular" maxlength="30" inputmode="tel" placeholder="Celular"></label>
+      <label class="pos-campo"><span>Teléfono fijo</span><input class="pos-input" name="telefono" maxlength="30" inputmode="tel" placeholder="Teléfono fijo"></label>
+      <label class="pos-campo pos-ficha__ancho"><span>Email</span><input class="pos-input" name="email" type="email" maxlength="120" placeholder="Email"></label>
+      <label class="pos-campo pos-ficha__ancho"><span>Nota</span><textarea class="pos-input" name="nota" rows="2" maxlength="500" placeholder="Nota"></textarea></label>
+    </div>
+    <div class="pos-modal__pie">
+      <button type="button" class="pos-btn pos-btn--oscuro" data-cerrar>Cerrar</button>
+      <button type="submit" class="pos-btn">Guardar</button>
+    </div>
+  </form>
+</dialog>

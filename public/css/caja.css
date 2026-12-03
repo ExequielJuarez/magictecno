@@ -293,3 +293,36 @@ select.pos-input { cursor: pointer; }
 /* Sin flechitas en los campos numéricos (se escribe directo) */
 .pos-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .pos-input[type="number"]::-webkit-inner-spin-button, .pos-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* ── Financiación, clientes y proveedores ── */
+.pos-lado { overflow-y: auto; }
+.pos-lado__item { min-height: 66px; }
+.pos-txt-ok { color: var(--pos-verde-2); }
+.pos-tabla-env--lista { overflow-y: auto; }
+.pos-tabla tr.pos-apagada td { color: #9a9ea5; }
+.pos-pie__pag { display: inline-flex; align-items: center; padding: 0 6px; font-weight: 700; }
+a.pos-btn--accion { text-decoration: none; }
+.pos-ficha { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px; }
+.pos-ficha .pos-campo { grid-column: span 2; }
+.pos-ficha .pos-ficha__nombre, .pos-ficha .pos-ficha__calle { grid-column: span 4; }
+.pos-ficha .pos-ficha__ancho { grid-column: 1 / -1; }
+.pos-ficha .pos-input { font-size: 18px; min-height: 48px; }
+.pos-ficha textarea.pos-input { resize: vertical; min-height: 64px; }
+.pos-saldo-cc { display: grid; margin: 0; font-size: 34px; font-weight: 800; line-height: 1.1; }
+.pos-saldo-cc small { font-size: 15px; font-weight: 600; color: var(--pos-apagado); }
+.pos-datos-cc p { margin: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .pos-lado { overflow-x: auto; overflow-y: hidden; }
+  .pos-lado__item { flex: 1 0 72px; }
+}
+@media (max-width: 640px) {
+  .pos-ficha { grid-template-columns: minmax(0, 1fr); }
+  .pos-ficha .pos-campo, .pos-ficha .pos-ficha__nombre, .pos-ficha .pos-ficha__calle { grid-column: 1 / -1; }
+}
+.pos-tabla-env--lista { overflow-x: auto; }
+@media (max-width: 640px) {
+  .pos-tabla--agenda th:nth-child(2), .pos-tabla--agenda td:nth-child(2) { display: none; }
+  .pos-tabla--agenda .pos-acc { flex-direction: column; align-items: stretch; }
+  .pos-pie .pos-pie__btns { width: 100%; }
+  .pos-pie .pos-pie__btns .pos-btn { flex: 1; padding: 0 8px; }
+}

@@ -63,6 +63,38 @@
   );
   const hayVentanaAbierta = () => $$("dialog[open]").length > 0;
 
+  // Botones que abren una ventana (ver cuotas, anotar deuda o pago)
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-abrir]");
+    if (!b) return;
+    const d = $(b.dataset.abrir);
+    if (!d) return;
+    if (b.dataset.tipoCc) {
+      $("form", d)?.reset();
+      const radio = $(`input[name="tipo"][value="${b.dataset.tipoCc}"]`, d);
+      if (radio) radio.checked = true;
+    }
+    d.showModal();
+    $("input:not([type=hidden]):not([type=radio])", d)?.focus();
+  });
+
+  // Clientes y proveedores: agregar (data-ficha vacío) o editar (data-ficha con los datos)
+  const ficha = $("#posFicha");
+  if (ficha) {
+    const form = $("form", ficha);
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ficha]");
+      if (!b) return;
+      const datos = b.dataset.ficha ? JSON.parse(b.dataset.ficha) : null;
+      form.reset();
+      $$("input:not([type=hidden]), textarea", form).forEach((i) => (i.value = datos ? datos[i.name] ?? "" : ""));
+      form.action = ficha.dataset.base + (datos ? "/" + datos.id : "");
+      $("#posFichaTitulo").textContent = (datos ? "Editar " : "Agregar ") + ficha.dataset.nombre + (datos ? " #" + datos.id : "");
+      ficha.showModal();
+      $('[name="nombre"]', form).focus();
+    });
+  }
+
   // Confirmación propia (más grande y clara que la del navegador). Enter = Sí, Esc = No.
   function confirmar(texto, { si = "Sí", no = "No" } = {}) {
     const d = $("#posConfirmar");
