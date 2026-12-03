@@ -570,3 +570,24 @@ html.cats-abiertas, html.cats-abiertas body { overflow: hidden; }
   .mt-portada__fotos { width: min(100%, 300px); }
 }
 @media (max-width: 760px) { .mt-portada__fotos { display: none; } }
+
+/* ── Fondo rojo en el inicio y los listados (las tarjetas siguen blancas) ── */
+body:has(.mt-page) { background: var(--pink); }
+.mt-page .titulo-mt, .mt-page .mt-head__nota, .mt-page .mt-head__nota strong, .mt-page .mt-head__link, .mt-page .migas, .mt-page .migas a { color: #fff; }
+.mt-page .mt-head__nota--gris { color: rgba(255, 255, 255, 0.85); }
+.mt-page .titulo-mt::before { background: #fff; }
+.mt-page .mt-chip { border-color: transparent; }
+.mt-page .mt-chip.on { background: #141414; border-color: #141414; }
+.mt-page .mt-btn:not(.mt-btn--blanco):not(.mt-btn--borde) { background: #fff; border-color: #fff; color: var(--pink); }
+.mt-page .mt-btn:not(.mt-btn--blanco):not(.mt-btn--borde):hover { background: #141414; border-color: #141414; color: #fff; }
+.mt-page .vacio .apagado { color: rgba(255, 255, 255, 0.85); }
+.mt-page .mt-aviso-mayor { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.mt-page .barra-filtros { background: var(--pink); border-bottom-color: rgba(255, 255, 255, 0.25); }
+/* La portada pasa a negro para que se despegue del fondo rojo */
+.mt-portada { background: #141414; }
+.mt-portada h1 em { color: var(--pink-2); }
+.mt-portada .mt-btn--blanco { color: #141414; }
+.mt-portada .mt-btn--blanco:hover { background: var(--pink); border-color: var(--pink); color: #fff; }
+.mt-portada .mt-btn--borde:hover { color: #141414; }
+.mt-page .migas span, .mt-page .migas [aria-current] { color: rgba(255, 255, 255, 0.85); }
+.mt-page .mt-aviso-mayor strong, .mt-page .mt-aviso-mayor svg, .mt-page .mt-aviso-mayor .ico { color: #fff; }
