@@ -591,3 +591,8 @@ body:has(.mt-page) { background: var(--pink); }
 .mt-portada .mt-btn--borde:hover { color: #141414; }
 .mt-page .migas span, .mt-page .migas [aria-current] { color: rgba(255, 255, 255, 0.85); }
 .mt-page .mt-aviso-mayor strong, .mt-page .mt-aviso-mayor svg, .mt-page .mt-aviso-mayor .ico { color: #fff; }
+
+/* Papel rasgado con grano arriba y abajo del fondo rojo (para que no quede todo liso) */
+.mt-papel { --alto-papel: clamp(70px, 10vw, 150px); position: relative; z-index: 0; height: var(--alto-papel); margin-bottom: calc(var(--alto-papel) * -0.4); background: url("/img/marca/papel-roto.svg") center top / 100% 100% no-repeat; pointer-events: none; }
+.mt-papel--abajo { margin: calc(var(--alto-papel) * -0.35) 0 0; transform: scaleY(-1); }
+.mt-papel + .mt-page { position: relative; z-index: 1; }
